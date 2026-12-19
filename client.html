@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="墨语 MoYuChat —— 一款如水般通透的实时聊天室。支持广场、房间、私聊、图片/视频/文件分享。">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b0b1e">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='none' stroke='%233b82f6' stroke-width='12' stroke-linecap='round' stroke-dasharray='196 40' transform='rotate(-70 50 50)'/><circle cx='28' cy='86' r='5' fill='%2322d3ee'/></svg>">
+    <title>墨语｜MoYuChat</title>
+    <style>
+        :root {
+            --bg-0: #0a0a1c;
+            --bg-1: #111a34;
+            --accent-1: #3b82f6;
+            --accent-2: #22d3ee;
+            --accent-3: #0ea5e9;
+            --accent-rgb: 59, 130, 246;
+            --accent2-rgb: 34, 211, 238;
+            --accent-glow: rgba(59, 130, 246, 0.5);
+            --grad-accent: linear-gradient(135deg, rgba(var(--accent-rgb), 0.55), rgba(var(--accent2-rgb), 0.45));
+            --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+            --glass-border: rgba(255, 255, 255, 0.22);
+            --shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 14px 44px rgba(59, 130, 246, 0.32);
+            --text-dim: rgba(255, 255, 255, 0.55);
+            --text-faint: rgba(255, 255, 255, 0.32);
+            --login-bg: #0d0d22;
+            --card-solid-bg: #141d38;
+            --card-solid-border: rgba(255, 255, 255, 0.12);
+            --chip-bg: rgba(255, 255, 255, 0.06);
+            --safe-area-b: env(safe-area-inset-bottom, 0px);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+        }
+        body {
+            font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg-0);
+            color: #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ===== 液态玻璃背景（漂浮光球） ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            background:
+                radial-gradient(1200px 800px at 15% 10%, rgba(124, 58, 237, 0.28), transparent 60%),
+                radial-gradient(1000px 700px at 85% 20%, rgba(34, 211, 238, 0.20), transparent 55%),
+                radial-gradient(900px 900px at 50% 110%, rgba(236, 72, 153, 0.16), transparent 55%),
+                linear-gradient(160deg, var(--bg-1), var(--bg-0));
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.55;
+            will-change: transform;
+        }
+        .orb.o1 { width: 42vw; height: 42vw; background: var(--accent-1); top: -14vw; left: -10vw; animation: drift1 26s ease-in-out infinite; }
+        .orb.o2 { width: 34vw; height: 34vw; background: #22d3ee; bottom: -12vw; right: -8vw; animation: drift2 30s ease-in-out infinite; }
+        .orb.o3 { width: 26vw; height: 26vw; background: #ec4899; top: 45%; left: 58%; animation: drift3 24s ease-in-out infinite; }
+        @keyframes drift1 { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(8vw,6vh) scale(1.12);} }
+        @keyframes drift2 { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-7vw,-6vh) scale(0.9);} }
+        @keyframes drift3 { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(6vw,-5vh) scale(1.06);} }
+
+        .glass-card {
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px) saturate(1.5);
+            -webkit-backdrop-filter: blur(28px) saturate(1.5);
+            border: 1px solid var(--glass-border);
+            border-radius: 26px;
+            box-shadow: var(--shadow-soft);
+            overflow: hidden;
+        }
+        /* 玻璃顶部高光 */
+        .glass-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), transparent 40%);
+            pointer-events: none;
+        }
+        .glass-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.02) 45%, rgba(139, 92, 246, 0.25));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform .2s, box-shadow .25s, background .25s, border-color .25s;
+            user-select: none;
+            position: relative;
+        }
+        .btn-glass:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            background: rgba(139, 92, 246, 0.28);
+            border-color: rgba(167, 139, 250, 0.5);
+        }
+        .btn-glass:active { transform: translateY(0) scale(0.98); }
+        .btn-glass:disabled { opacity: .4; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+        .btn-primary { background: linear-gradient(135deg, rgba(139, 92, 246, 0.5), rgba(102, 126, 234, 0.5)); border-color: rgba(139, 92, 246, 0.5); }
+        .btn-primary:hover { background: linear-gradient(135deg, rgba(139, 92, 246, 0.7), rgba(102, 126, 234, 0.7)); box-shadow: 0 12px 34px rgba(139, 92, 246, 0.5); }
+        .btn-danger { background: rgba(244, 67, 54, 0.18); border-color: rgba(244, 67, 54, 0.28); }
+        .btn-danger:hover { background: rgba(244, 67, 54, 0.34); box-shadow: 0 10px 28px rgba(244, 67, 54, 0.35); }
+
+        .input-glass {
+            background: rgba(10, 10, 28, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #fff;
+            padding: 13px 18px;
+            border-radius: 15px;
+            font-size: 15px;
+            width: 100%;
+            outline: none;
+            transition: border-color .25s, background .25s, box-shadow .25s;
+        }
+        .input-glass::placeholder { color: var(--text-dim); }
+        .input-glass:focus { border-color: rgba(139, 92, 246, 0.5); background: rgba(20, 19, 50, 0.5); box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15); }
+        .hidden { display: none !important; }
+
+        /* ===== 滚动条 ===== */
+        ::-webkit-scrollbar { width: 9px; height: 9px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 20px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.5); }
+
+        /* ===== 登录页 ===== */
+        .login-page {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 20px;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 44px 32px 32px;
+            text-align: center;
+            animation: fadeUp .6s cubic-bezier(.16,1,.3,1);
+            box-shadow: var(--shadow-soft), var(--shadow-glow);
+        }
+        @keyframes fadeUp { from{opacity:0; transform:translateY(30px) scale(.96);} to{opacity:1; transform:translateY(0) scale(1);} }
+        .login-logo { margin-bottom: 10px; display: flex; align-items: center; justify-content: center; }
+        .login-logo svg { width: 72px; height: 72px; filter: drop-shadow(0 8px 18px rgba(var(--accent-rgb), 0.5)); }
+        .login-title {
+            font-size: 34px; font-weight: 800; letter-spacing: 2px;
+            background: linear-gradient(135deg, #a5c9fd, var(--accent-1), var(--accent-3));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .login-subtitle { color: var(--text-dim); font-size: 14px; margin: 8px 0 26px; letter-spacing: 4px; }
+        .login-card .input-glass { margin-bottom: 13px; }
+        .login-card .btn-glass { width: 100%; }
+        .tab-group { display: flex; gap: 10px; margin: 16px 0; }
+        .tab-group .btn-glass { width: 50%; padding: 10px; font-size: 14px; }
+        .tab-group .active { background: linear-gradient(135deg, rgba(var(--accent-rgb),.4), rgba(var(--accent2-rgb),.4)); border-color: rgba(var(--accent-rgb),.5); box-shadow: 0 8px 24px rgba(var(--accent-rgb),.3); }
+        .admin-hint { margin-top: 14px; font-size: 11px; color: var(--text-faint); letter-spacing: 1px; }
+        .plugin-warning { margin-top: 10px; padding: 9px 12px; background: rgba(255,200,0,.08); border: 1px solid rgba(255,200,0,.16); border-radius: 12px; font-size: 11px; color: rgba(255,200,0,.55); display: none; }
+        .plugin-warning.show { display: block; }
+
+        /* 滑块验证 */
+        .captcha-container { margin: 14px 0 12px; padding: 14px 16px 12px; background: rgba(10,10,28,.3); border-radius: 18px; border: 1px solid rgba(255,255,255,.08); }
+        .captcha-title { font-size: 13px; color: var(--text-dim); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .captcha-title .refresh-btn { background: none; border: none; color: rgba(var(--accent2-rgb),.6); cursor: pointer; font-size: 19px; padding: 0 4px; transition: transform .3s; }
+        .captcha-title .refresh-btn:hover { transform: rotate(60deg); }
+        .captcha-track { position: relative; height: 46px; background: rgba(10,10,28,.4); border-radius: 23px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); cursor: pointer; box-shadow: inset 0 2px 8px rgba(0,0,0,.35); }
+        .captcha-track .captcha-bg { position: absolute; top:0; left:0; height:100%; width:0%; background: linear-gradient(90deg, rgba(var(--accent-rgb),.5), rgba(34,211,238,.6)); border-radius: 23px; pointer-events:none; }
+        .captcha-track .captcha-text { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:13px; color: var(--text-dim); z-index:1; pointer-events:none; user-select:none; }
+        .captcha-track .captcha-slider { position:absolute; top:-2px; left:-2px; width:50px; height:50px; background: rgba(255,255,255,.14); backdrop-filter: blur(10px); border-radius:50%; border:1px solid rgba(255,255,255,.2); box-shadow: 0 4px 16px rgba(0,0,0,.4); cursor:grab; z-index:2; display:flex; align-items:center; justify-content:center; font-size:19px; color: rgba(255,255,255,.6); touch-action:none; transition: box-shadow .2s; user-select:none; }
+        .captcha-track .captcha-slider:active { cursor:grabbing; }
+        .captcha-track .captcha-slider.dragging { box-shadow: 0 6px 28px rgba(var(--accent-rgb),.5); }
+        .captcha-track .captcha-slider.success { background: rgba(76,175,80,.3); border-color: rgba(76,175,80,.4); color:#7ee787; }
+        .captcha-status { font-size:12px; margin-top:8px; text-align:center; min-height:18px; color: var(--text-faint); }
+        .captcha-status.success { color:#4caf50; }
+        .captcha-status.error { color:#f44336; }
+        .captcha-verified { display:none; font-size:13px; color:#4caf50; margin-top:8px; text-align:center; }
+        .captcha-verified.show { display:block; }
+
+        /* ===== 主界面 ===== */
+        #mainApp { display: none; height: 100vh; position: relative; z-index: 2; }
+        #mainApp.active { display: flex !important; }
+        .main-container { display: flex; height: 100vh; padding: 18px; gap: 18px; width: 100%; }
+        .sidebar { width: 280px; min-width: 280px; display: flex; flex-direction: column; padding: 22px 18px; gap: 13px; flex-shrink: 0; box-shadow: var(--shadow-soft); }
+        .sidebar-header { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+        .user-avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; background: rgba(var(--accent-rgb),.35); border: 1px solid rgba(255,255,255,.15); flex-shrink: 0; box-shadow: 0 4px 14px rgba(var(--accent-rgb),.4); }
+        .user-info { flex: 1; min-width: 0; }
+        .user-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-status { font-size: 12px; color: #4ade80; display: flex; align-items: center; gap: 6px; }
+        .user-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+        .admin-badge { background: rgba(255,215,0,.16); color: #ffd700; font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(255,215,0,.2); margin-left: 6px; }
+        .logout-btn { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: var(--text-dim); padding: 6px 14px; border-radius: 12px; font-size: 12px; cursor: pointer; transition: all .25s; }
+        .logout-btn:hover { background: rgba(244,67,54,.2); border-color: rgba(244,67,54,.3); color: #fff; }
+        .sidebar-tabs { display: flex; gap: 6px; }
+        .sidebar-tabs .btn-glass { flex: 1; padding: 9px; font-size: 13px; border-radius: 13px; text-align: center; }
+        .sidebar-content { flex: 1; overflow-y: auto; padding: 4px 0; }
+        .section-title { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 1.5px; margin: 14px 0 6px 4px; }
+        .user-item, .room-item { display: flex; align-items: center; padding: 11px 14px; margin: 3px 0; border-radius: 13px; cursor: pointer; transition: all .2s; background: rgba(255,255,255,.03); }
+        .user-item:hover, .room-item:hover { background: rgba(255,255,255,.09); transform: translateX(4px); box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+        .user-item .avatar-small { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; margin-right: 10px; flex-shrink: 0; background: rgba(var(--accent-rgb),.25); }
+        .item-name { flex: 1; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .item-count { font-size: 11px; color: var(--text-faint); }
+        .room-marker { font-size: 10px; color: #ffd700; margin-left: 4px; }
+        .create-room-btn { width: 100%; padding: 11px; font-size: 14px; border-radius: 15px; margin-top: auto; }
+        .chat-area { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 22px 26px; box-shadow: var(--shadow-soft); }
+        .chat-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.08); flex-shrink: 0; }
+        .chat-title { font-weight: 700; font-size: 18px; }
+        .chat-subtitle { font-size: 12px; color: var(--text-dim); font-weight: 400; margin-left: 8px; }
+        .room-actions { display: flex; gap: 6px; }
+        .room-actions .btn-glass { padding: 7px 14px; font-size: 12px; border-radius: 12px; }
+        .messages-area { flex: 1; overflow-y: auto; padding: 20px 8px; display: flex; flex-direction: column; gap: 14px; }
+        .message { display: flex; animation: slideIn .3s ease; max-width: 78%; }
+        @keyframes slideIn { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+        .message.sent { align-self: flex-end; }
+        .message.received { align-self: flex-start; }
+        .message-bubble { padding: 13px 18px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.06); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.25); position: relative; }
+        .message.sent .message-bubble { background: linear-gradient(135deg, rgba(var(--accent-rgb),.35), rgba(var(--accent2-rgb),.35)); border-color: rgba(var(--accent-rgb),.3); border-bottom-right-radius: 5px; box-shadow: 0 8px 22px rgba(var(--accent-rgb),.25); }
+        .message.received .message-bubble { border-bottom-left-radius: 5px; }
+        .message-sender { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+        .message-text { font-size: 14px; line-height: 1.55; word-break: break-word; white-space: normal; }
+        .message-time { font-size: 10px; color: var(--text-faint); margin-top: 5px; text-align: right; }
+        .admin-marker { color: #ffd700; font-size: 10px; margin-left: 4px; }
+        .system-message { text-align: center; font-size: 12px; color: var(--text-dim); padding: 7px 16px; background: rgba(255,255,255,.04); border-radius: 14px; margin: 4px auto; width: fit-content; max-width: 80%; border: 1px solid rgba(255,255,255,.04); }
+        .image-message { max-width: min(340px, 78vw); max-height: 340px; width: auto; border-radius: 14px; cursor: pointer; display: block; margin-top: 5px; box-shadow: 0 6px 18px rgba(0,0,0,.3); transition: transform .2s; }
+        .image-message:hover { transform: scale(1.02); }
+        .video-message { max-width: min(340px, 78vw); width: 100%; border-radius: 14px; display: block; margin-top: 5px; box-shadow: 0 6px 18px rgba(0,0,0,.3); background: #000; }
+        .file-download-link { display: inline-block; margin-top: 6px; padding: 5px 14px; background: rgba(var(--accent-rgb),.2); border-radius: 9px; color: #a5c9fd; text-decoration: none; font-size: 13px; border: 1px solid rgba(var(--accent-rgb),.3); transition: all .2s; }
+        .file-download-link:hover { background: rgba(var(--accent-rgb),.35); color: #fff; }
+        .input-area { flex-shrink: 0; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.08); }
+        .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+        .tool-btn { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); color: var(--text-dim); width: 36px; height: 36px; border-radius: 13px; cursor: pointer; font-size: 17px; transition: all .2s; display: flex; align-items: center; justify-content: center; }
+        .tool-btn:hover { background: rgba(var(--accent-rgb),.25); color: #fff; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(var(--accent-rgb),.3); }
+        .emoji-panel {
+            display: none; margin: 0 0 10px; max-height: 180px; overflow-y: auto;
+            background: var(--card-solid-bg); border: 1px solid var(--card-solid-border);
+            border-radius: 14px; padding: 10px; flex-wrap: wrap; gap: 4px; box-shadow: var(--shadow-soft);
+        }
+        .emoji-panel.show { display: flex; }
+        .emoji-panel .ep {
+            font-size: 24px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 8px; cursor: pointer; transition: background .15s, transform .1s;
+        }
+        .emoji-panel .ep:hover { background: rgba(var(--accent-rgb),.2); transform: scale(1.15); }
+        .input-wrapper { display: flex; gap: 10px; align-items: center; }
+        .input-wrapper .input-glass { flex: 1; }
+        .input-wrapper .btn-glass { padding: 11px 24px; flex-shrink: 0; }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-faint); font-size: 13px; }
+
+        /* 连接状态提示 */
+        .conn-status { display: none; font-size: 11px; padding: 4px 10px; border-radius: 10px; background: rgba(250,204,21,.14); color: #facc15; border: 1px solid rgba(250,204,21,.2); margin-bottom: 4px; }
+        .conn-status.show { display: block; }
+
+        /* 灯箱 */
+        .lightbox { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,.8); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; }
+        .lightbox.show { display: flex; }
+        .lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+        .lightbox .lb-close { position: absolute; top: 24px; right: 28px; background: rgba(255,255,255,.14); border: none; color: #fff; font-size: 24px; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; transition: background .2s; }
+        .lightbox .lb-close:hover { background: rgba(244,67,54,.5); }
+
+        /* 浮动提示 */
+        .toast-wrap { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+        .toast { padding: 10px 18px; border-radius: 14px; background: rgba(30,29,60,.9); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.4); font-size: 13px; animation: toastIn .3s ease; }
+        .toast.success { border-color: rgba(74,222,128,.4); color: #a7f3d0; }
+        .toast.error { border-color: rgba(244,67,54,.4); color: #fecaca; }
+        .upload-panel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(88px + var(--safe-area-b)); z-index: 999; width: min(420px, calc(100vw - 40px)); background: rgba(22,22,48,.94); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 10px 14px; box-shadow: 0 12px 36px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px; }
+        .upload-panel.hidden { display: none; }
+        .upload-item { display: flex; flex-direction: column; gap: 6px; }
+        .upload-item .up-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.88); }
+        .upload-item .up-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+        .upload-item .up-cancel { cursor: pointer; color: var(--text-dim); padding: 0 4px; font-size: 14px; flex-shrink: 0; }
+        .upload-item .up-cancel:hover { color: #fecaca; }
+        .upload-item .up-bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+        .upload-item .up-bar i { display: block; height: 100%; width: 0%; border-radius: 6px; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); transition: width .15s ease; }
+        .upload-item .up-status { font-size: 11px; color: var(--text-faint); text-align: right; }
+        @keyframes toastIn { from{opacity:0; transform:translateY(-12px);} to{opacity:1; transform:translateY(0);} }
+
+        /* ===== 纯色登录页（非玻璃） ===== */
+        .login-page { background: var(--login-bg); }
+        .login-card.solid-card {
+            background: var(--card-solid-bg);
+            border: 1px solid var(--card-solid-border);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+        }
+        .login-card.solid-card::before, .login-card.solid-card::after { display: none; }
+
+        /* ===== 设置弹窗 ===== */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 900;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto;
+            background: var(--card-solid-bg);
+            border: 1px solid var(--card-solid-border);
+            border-radius: 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+            animation: fadeUp .35s cubic-bezier(.16,1,.3,1);
+        }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 10px; }
+        .modal-head .m-title { font-size: 18px; font-weight: 700; }
+        .modal-head .lb-close { position: static; }
+        .modal-body { padding: 6px 20px 22px; }
+        .settings-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08); }
+        .settings-section:first-child { margin-top: 4px; padding-top: 0; border-top: none; }
+        .settings-title { font-size: 13px; color: var(--text-dim); margin-bottom: 12px; letter-spacing: 1px; }
+        .avatar-row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .avatar-pick {
+            width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 28px; cursor: pointer; border: 2px solid transparent; transition: all .2s;
+            background: var(--chip-bg); flex-shrink: 0;
+        }
+        .avatar-pick:hover { transform: scale(1.06); }
+        .avatar-pick.selected { border-color: var(--accent-1); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),.3); }
+        .avatar-upload-btn {
+            width: 56px; height: 56px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 12px; color: var(--text-dim); cursor: pointer; border: 2px dashed rgba(255,255,255,.2);
+            background: transparent; gap: 2px;
+        }
+        .avatar-upload-btn:hover { border-color: var(--accent-2); color: #fff; }
+        .theme-row { display: flex; gap: 8px; }
+        .theme-btn {
+            flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14);
+            background: rgba(255,255,255,.05); color: var(--text-dim); font-size: 13px; cursor: pointer; transition: all .2s;
+        }
+        .theme-btn:hover { background: rgba(255,255,255,.1); }
+        .theme-btn.active { background: linear-gradient(135deg, rgba(var(--accent-rgb),.5), rgba(var(--accent2-rgb),.5)); color: #fff; border-color: rgba(var(--accent-rgb),.6); }
+        .color-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .color-swatch {
+            width: 40px; height: 40px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;
+            transition: transform .2s, border-color .2s, box-shadow .2s; flex-shrink: 0;
+        }
+        .color-swatch:hover { transform: scale(1.1); }
+        .color-swatch.selected { border-color: var(--text-dim); box-shadow: 0 0 0 3px rgba(255,255,255,.2); }
+        [data-theme="light"] .color-swatch.selected { border-color: var(--text-faint); box-shadow: 0 0 0 3px rgba(0,0,0,.15); }
+        .settings-note { font-size: 11px; color: var(--text-faint); margin-top: 10px; line-height: 1.6; }
+
+        /* ===== 管理员面板 ===== */
+        .admin-btn { margin-top: 10px; width: 100%; }
+        .admin-list { display: flex; flex-direction: column; gap: 8px; }
+        .admin-user-row {
+            display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+            background: var(--chip-bg); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; flex-wrap: wrap;
+        }
+        .admin-user-row .a-name { flex: 1; font-size: 13px; font-weight: 600; min-width: 70px; }
+        .admin-user-row .a-tag { font-size: 10px; color: #ffd700; }
+        .admin-user-row .a-tag.temp { color: #7dd3fc; }
+        .admin-a-mini { font-size: 11px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: var(--text-dim); cursor: pointer; transition: all .2s; }
+        .admin-a-mini:hover { background: rgba(255,255,255,.12); }
+        .admin-a-mini.grant { border-color: rgba(56,189,248,.4); color: #7dd3fc; }
+        .admin-a-mini.grant:hover { background: rgba(56,189,248,.2); }
+        .admin-a-mini.danger { border-color: rgba(244,67,54,.3); color: #fda4af; }
+        .admin-a-mini.danger:hover { background: rgba(244,67,54,.2); }
+        .admin-a-mini.mute { border-color: rgba(250,204,21,.3); color: #fde68a; }
+        .admin-a-mini.mute:hover { background: rgba(250,204,21,.18); }
+        .admin-announce { display: flex; gap: 8px; margin-bottom: 10px; }
+        .admin-announce input { flex: 1; }
+
+        /* ===== 蓝色临时管理员横幅 ===== */
+        .admin-banner {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1200;
+            background: linear-gradient(135deg, #2563eb, #3b82f6, #22d3ee);
+            color: #fff; padding: 12px 16px; text-align: center; font-weight: 700; font-size: 15px;
+            box-shadow: 0 8px 30px rgba(59,130,246,.5);
+            opacity: 0; transform: translateY(-100%); transition: transform .4s cubic-bezier(.16,1,.3,1), opacity .4s;
+        }
+        .admin-banner.show { opacity: 1; transform: translateY(0); }
+        .admin-banner .ab-count { font-variant-numeric: tabular-nums; margin-left: 6px; }
+        .admin-banner .ab-close { position: absolute; right: 12px; top: 8px; background: none; border: none; color: rgba(255,255,255,.8); font-size: 16px; cursor: pointer; }
+
+        /* 头像显示（支持图片与预设） */
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+        .user-avatar.has-img { background: #000; }
+
+        /* ===== 移动端抽屉 & 平板 ===== */
+        .icon-btn {
+            background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: var(--text-dim);
+            width: 38px; height: 38px; border-radius: 12px; font-size: 18px; cursor: pointer;
+            display: none; align-items: center; justify-content: center; flex-shrink: 0; transition: all .2s;
+        }
+        .icon-btn:hover { background: rgba(var(--accent-rgb),.25); color: #fff; }
+        .sidebar-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .3s; }
+        .sidebar-backdrop.show { opacity: 1; pointer-events: auto; }
+        .sidebar-close { display: none; }
+
+        /* ===== 浅色主题 ===== */
+        [data-theme="light"] {
+            --bg-0: #eef1f8;
+            --bg-1: #e4e8f3;
+            --login-bg: #f3f5fb;
+            --card-solid-bg: #ffffff;
+            --card-solid-border: rgba(20,20,40,0.12);
+            --chip-bg: rgba(20,20,40,0.05);
+            --text-dim: rgba(20,20,40,0.6);
+            --text-faint: rgba(20,20,40,0.4);
+            --glass-bg: linear-gradient(145deg, rgba(255,255,255,0.78), rgba(255,255,255,0.5));
+            --glass-border: rgba(20,20,40,0.12);
+            --shadow-soft: 0 14px 40px rgba(40,40,80,0.16);
+            --shadow-glow: 0 14px 44px rgba(var(--accent2-rgb),0.2);
+        }
+        [data-theme="light"] body { color: #1a1a2e; background: var(--bg-0); }
+        [data-theme="light"] .bg { background: linear-gradient(160deg, #f1f3fb, #e6eaf6); }
+        [data-theme="light"] .bg .orb { opacity: 0.32; }
+        [data-theme="light"] .glass-card::after { background: linear-gradient(160deg, rgba(255,255,255,0.9), rgba(255,255,255,0.2) 45%, rgba(var(--accent-rgb),0.18)); }
+        [data-theme="light"] .btn-glass { background: rgba(20,20,40,0.06); border-color: rgba(20,20,40,0.12); color: #1a1a2e; }
+        [data-theme="light"] .btn-glass:hover { background: rgba(var(--accent2-rgb),0.18); }
+        [data-theme="light"] .btn-primary { background: linear-gradient(135deg, rgba(var(--accent-rgb),.7), rgba(var(--accent2-rgb),.7)); color: #fff; }
+        [data-theme="light"] .input-glass { background: rgba(255,255,255,0.7); border-color: rgba(20,20,40,0.14); color: #1a1a2e; }
+        [data-theme="light"] .input-glass::placeholder { color: rgba(20,20,40,0.4); }
+        [data-theme="light"] .input-glass:focus { background: #fff; border-color: rgba(var(--accent-rgb),.6); }
+        [data-theme="light"] .section-title, [data-theme="light"] .item-count { color: rgba(20,20,40,0.45); }
+        [data-theme="light"] .user-item, [data-theme="light"] .room-item { background: rgba(20,20,40,0.04); }
+        [data-theme="light"] .user-item:hover, [data-theme="light"] .room-item:hover { background: rgba(20,20,40,0.08); box-shadow: 0 4px 14px rgba(40,40,80,0.12); }
+        [data-theme="light"] .user-name { color: #1a1a2e; }
+        [data-theme="light"] .logout-btn { background: rgba(20,20,40,0.05); border-color: rgba(20,20,40,0.1); color: rgba(20,20,40,0.6); }
+        [data-theme="light"] .logout-btn:hover { background: rgba(244,67,54,.16); color: #b91c1c; }
+        [data-theme="light"] .tool-btn { background: rgba(20,20,40,0.05); color: rgba(20,20,40,0.5); border-color: rgba(20,20,40,0.06); }
+        [data-theme="light"] .message-bubble { background: rgba(255,255,255,0.7); border-color: rgba(20,20,40,0.08); box-shadow: 0 6px 18px rgba(40,40,80,0.1); }
+        [data-theme="light"] .message.received .message-bubble { background: rgba(255,255,255,0.85); }
+        [data-theme="light"] .message.sent .message-bubble { background: linear-gradient(135deg, rgba(var(--accent-rgb),.85), rgba(var(--accent2-rgb),.85)); border-color: rgba(var(--accent-rgb),.3); }
+        [data-theme="light"] .message .message-text { color: #1a1a2e; }
+        [data-theme="light"] .message.sent .message-text { color: #fff; }
+        [data-theme="light"] .message .message-sender { color: rgba(20,20,40,0.55); }
+        [data-theme="light"] .message.sent .message-sender { color: rgba(255,255,255,0.85); }
+        [data-theme="light"] .message .message-time { color: rgba(20,20,40,0.4); }
+        [data-theme="light"] .message.sent .message-time { color: rgba(255,255,255,0.75); }
+        [data-theme="light"] .system-message { background: rgba(20,20,40,0.05); color: rgba(20,20,40,0.6); border-color: rgba(20,20,40,0.06); }
+        [data-theme="light"] .empty-state { color: rgba(20,20,40,0.4); }
+        [data-theme="light"] .captcha-container { background: rgba(20,20,40,0.04); border-color: rgba(20,20,40,0.08); }
+        [data-theme="light"] .captcha-track { background: rgba(20,20,40,0.06); box-shadow: inset 0 2px 8px rgba(20,20,40,0.08); }
+        [data-theme="light"] .captcha-track .captcha-text { color: rgba(20,20,40,0.5); }
+        [data-theme="light"] .admin-hint { color: rgba(20,20,40,0.4); }
+        [data-theme="light"] .theme-btn { background: rgba(20,20,40,0.05); border-color: rgba(20,20,40,0.12); color: rgba(20,20,40,0.6); }
+        [data-theme="light"] .theme-btn.active { color: #fff; }
+        [data-theme="light"] .modal { box-shadow: 0 24px 60px rgba(40,40,80,0.25); }
+        [data-theme="light"] .modal .settings-section { border-top-color: rgba(20,20,40,0.08); }
+        [data-theme="light"] .icon-btn { background: rgba(20,20,40,0.05); border-color: rgba(20,20,40,0.1); color: rgba(20,20,40,0.6); }
+        [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(20,20,40,0.25); }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 1024px) {
+            .icon-btn { display: flex; }
+        }
+        @media (max-width: 940px) {
+            .main-container { padding: 14px; gap: 14px; }
+            .sidebar {
+                position: fixed; top: 0; left: 0; bottom: 0; height: 100%; width: 280px; min-width: unset;
+                z-index: 60; transform: translateX(-102%); transition: transform .3s ease; padding: 20px 18px; border-radius: 0 26px 26px 0;
+            }
+            .sidebar.drawer-open { transform: translateX(0); box-shadow: 0 0 60px rgba(0,0,0,.5); }
+            .sidebar-close { display: flex; }
+            .chat-area { padding: 18px 20px; }
+            .message { max-width: 88%; }
+            .login-title { font-size: 28px; }
+        }
+        @media (max-width: 600px) {
+            .main-container { padding: 12px; gap: 12px; height: 100vh; }
+            .sidebar { width: 270px; }
+            .chat-area { flex: 1; padding: 16px 18px; }
+            .login-card { padding: 26px 18px 22px; }
+            .login-logo svg { width: 58px; height: 58px; }
+            .login-title { font-size: 26px; }
+            .toolbar { flex-wrap: wrap; }
+            .messages-area { padding: 14px 4px; }
+            .message-bubble { padding: 12px 16px; }
+        }
+        @keyframes blinkRed { 0%,100%{background-color: transparent;} 50%{background-color: rgba(244,67,54,.08);} }
+        .blink { animation: blinkRed .5s ease-in-out 3; }
+
+        /* ===== 安卓 / 移动端优化 ===== */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        input, textarea, .message-text { -webkit-user-select: text; user-select: text; }
+        .btn-glass, .btn-danger, .icon-btn, .tool-btn, .theme-btn, .avatar-pick, .avatar-upload-btn,
+        .logout-btn, input, .sidebar-tabs .btn-glass {
+            touch-action: manipulation;
+        }
+        /* 动态视口高度：避免安卓键盘/地址栏挤压布局 */
+        .login-page, #mainApp, .main-container { height: 100vh; }
+        .sidebar {
+            min-height: 100vh;
+        }
+        @supports (height: 100dvh) {
+            .login-page, #mainApp, .main-container { height: 100vh; height: 100dvh; }
+            .sidebar { min-height: 100vh; min-height: 100dvh; }
+            .modal { max-height: 86vh; max-height: 86dvh; }
+            .sidebar-content { max-height: calc(100dvh - 140px); }
+        }
+        /* 刘海 / 圆角安全区：底部输入框不顶到边缘 */
+        .input-area { padding-bottom: calc(14px + var(--safe-area-b)); }
+        .main-container { padding-bottom: calc(14px + var(--safe-area-b)); }
+        .sidebar { padding-bottom: calc(16px + var(--safe-area-b)); }
+        @media (max-width: 940px) {
+            .sidebar { min-height: 100%; }
+            .sidebar-content { max-height: none; flex: 1; }
+        }
+        /* 移动端触控目标放大 */
+        @media (max-width: 600px) {
+            .tool-btn, .icon-btn { width: 42px; height: 42px; font-size: 19px; }
+            .sidebar-tabs .btn-glass { min-height: 40px; }
+            .input-wrapper .btn-glass { min-height: 44px; }
+        }
+        /* 防误触：消息图片/长按不弹出系统菜单 */
+        .message-text, .image-message { -webkit-touch-callout: none; }
+        .image-message { -webkit-user-drag: none; }
+    </style>
+</head>
+<body>
+    <div class="bg">
+        <div class="orb o1"></div>
+        <div class="orb o2"></div>
+        <div class="orb o3"></div>
+    </div>
+
+    <!-- ===== 登录页（纯色） ===== -->
+    <div id="loginPage" class="login-page">
+        <div class="login-card solid-card">
+            <div class="login-logo">
+                <svg viewBox="0 0 100 100" aria-label="墨语">
+                    <defs><linearGradient id="moyuLogo" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="var(--accent-1)"/><stop offset="1" stop-color="var(--accent-3)"/>
+                    </linearGradient></defs>
+                    <path d="M16 55 A38 38 0 1 1 84 62" fill="none" stroke="url(#moyuLogo)" stroke-width="13" stroke-linecap="round"/>
+                    <circle cx="30" cy="84" r="4.5" fill="url(#moyuLogo)"/>
+                    <circle cx="46" cy="90" r="2.5" fill="url(#moyuLogo)"/>
+                </svg>
+            </div>
+            <div class="login-title">墨语</div>
+            <div class="login-subtitle">MOYU CHAT · 雅集畅聊</div>
+
+            <div class="tab-group">
+                <button class="btn-glass active" id="loginTab">登录</button>
+                <button class="btn-glass" id="registerTab">注册</button>
+            </div>
+
+            <div id="loginFields">
+                <input class="input-glass" type="text" id="loginUsername" placeholder="请输入账号" autocomplete="username">
+                <input class="input-glass" type="password" id="loginPassword" placeholder="请输入密码" autocomplete="current-password">
+            </div>
+
+            <div id="registerForm" class="hidden">
+                <input class="input-glass" type="text" id="regUsername" placeholder="设置账号" autocomplete="username">
+                <input class="input-glass" type="password" id="regPassword" placeholder="设置密码" autocomplete="new-password">
+                <div style="display:flex;gap:20px;justify-content:center;margin:10px 0;font-size:14px;">
+                    <label><input type="radio" name="gender" value="男" checked> 男</label>
+                    <label><input type="radio" name="gender" value="女"> 女</label>
+                    <label><input type="radio" name="gender" value="保密"> 保密</label>
+                </div>
+            </div>
+
+            <div id="captchaPlaceholder"></div>
+
+            <button class="btn-glass btn-primary" id="loginBtn" disabled>请先完成验证</button>
+            <button class="btn-glass btn-primary hidden" id="registerBtn" disabled>请先完成验证</button>
+
+            <div class="admin-hint">🔒 请先完成滑块验证</div>
+
+            <div class="plugin-warning" id="pluginWarning">
+                💡 如果无法连接，请尝试 <strong>无痕模式</strong>（Ctrl+Shift+N）或关闭广告拦截器后刷新
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 主界面 ===== -->
+    <div id="mainApp">
+        <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+        <div class="main-container">
+            <div class="sidebar glass-card" id="sidebar">
+                <div class="sidebar-header">
+                    <button class="icon-btn sidebar-close" id="sidebarClose" onclick="closeSidebar()" title="关闭">✕</button>
+                    <div class="user-avatar" id="userAvatar">😀</div>
+                    <div class="user-info">
+                        <div class="user-name" id="userName">用户</div>
+                        <div class="user-status">在线</div>
+                    </div>
+                    <button class="logout-btn" id="settingsBtn" onclick="openSettings()" title="设置">⚙️ 设置</button>
+                    <button class="logout-btn" id="logoutBtn">退出</button>
+                </div>
+                <div class="sidebar-tabs">
+                    <button class="btn-glass active" data-tab="plaza">🏮 广场</button>
+                    <button class="btn-glass" data-tab="rooms">🏠 房间</button>
+                </div>
+                <div class="conn-status" id="connStatus"></div>
+                <div class="sidebar-content" id="sidebarContent">
+                    <div class="section-title">📖 雅集中人</div>
+                    <div id="userList"></div>
+                    <div class="section-title" style="margin-top:14px;">🏠 房间列表</div>
+                    <div id="roomList"></div>
+                </div>
+                <button class="btn-glass btn-primary create-room-btn" id="createRoomBtn">➕ 创建房间</button>
+                <button class="btn-glass admin-btn hidden" id="adminPanelBtn" onclick="openAdminPanel()">🛡️ 管理员面板</button>
+            </div>
+            <div class="chat-area glass-card">
+                <div class="chat-header">
+                    <button class="icon-btn" id="menuBtn" onclick="openSidebar()" title="菜单">☰</button>
+                    <span class="chat-title" id="chatTitle">🏮 广场 · 雅集</span>
+                    <div class="room-actions" id="roomActions"></div>
+                </div>
+                <div class="messages-area" id="messagesArea"></div>
+                <div class="input-area">
+                    <div class="toolbar">
+                        <button class="tool-btn" id="emojiBtn" title="表情">😊</button>
+                        <button class="tool-btn" id="imageBtn" title="图片">🖼️</button>
+                        <button class="tool-btn" id="videoBtn" title="视频">🎥</button>
+                        <button class="tool-btn" id="fileBtn" title="文件">📎</button>
+                        <button class="tool-btn" id="privateBtn" title="私聊">✉️</button>
+                    </div>
+                    <div class="emoji-panel" id="emojiPanel"></div>
+                    <div class="input-wrapper">
+                        <input class="input-glass" type="text" id="messageInput" placeholder="输入消息...">
+                        <button class="btn-glass btn-primary" id="sendBtn">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 灯箱 -->
+    <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+        <button class="lb-close" onclick="closeLightbox()">✕</button>
+        <img id="lightboxImg" alt="图片预览">
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+        <div class="modal">
+            <div class="modal-head">
+                <span class="m-title">⚙️ 设置</span>
+                <button class="lb-close" onclick="closeSettings()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <div class="settings-title">头像</div>
+                    <div class="avatar-row">
+                        <div class="avatar-pick" data-avatar="preset-0" onclick="pickAvatar('preset-0')">🐼</div>
+                        <div class="avatar-pick" data-avatar="preset-1" onclick="pickAvatar('preset-1')">🦊</div>
+                        <div class="avatar-pick" data-avatar="preset-2" onclick="pickAvatar('preset-2')">🌸</div>
+                        <button class="avatar-upload-btn" id="uploadAvatarBtn" onclick="uploadAvatar()">
+                            <span>📷</span><span>上传</span>
+                        </button>
+                    </div>
+                    <div class="settings-note">选择预设头像，或从本地上传一张图片作为头像。</div>
+                </div>
+                <div class="settings-section">
+                    <div class="settings-title">主题</div>
+                    <div class="theme-row">
+                        <button class="theme-btn" data-theme-mode="dark" onclick="pickTheme('dark')">🌙 深色</button>
+                        <button class="theme-btn" data-theme-mode="light" onclick="pickTheme('light')">☀️ 浅色</button>
+                        <button class="theme-btn" data-theme-mode="system" onclick="pickTheme('system')">🌓 跟随系统</button>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <div class="settings-title">主题色</div>
+                    <div class="color-row" id="accentRow"></div>
+                    <div class="settings-note">自由更换界面主色，蓝青为默认。</div>
+                </div>
+                <div class="settings-section">
+                    <div class="settings-title">账号</div>
+                    <button class="btn-glass btn-danger" id="deleteAccountBtn" onclick="deleteAccount()">注销账号</button>
+                    <div class="settings-note">注销后，此账号将被永久删除且无法恢复。管理员账号不可注销。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员面板 -->
+    <div class="modal-overlay" id="adminModal" onclick="if(event.target===this)closeAdminPanel()">
+        <div class="modal">
+            <div class="modal-head">
+                <span class="m-title">🛡️ 管理员面板</span>
+                <button class="lb-close" onclick="closeAdminPanel()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <div class="settings-title">📢 全网公告</div>
+                    <div class="admin-announce">
+                        <input class="input-glass" type="text" id="adminAnnounceInput" placeholder="输入公告内容...">
+                        <button class="btn-glass btn-primary" id="adminAnnounceBtn" onclick="adminAnnounce()">发送</button>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <div class="settings-title">👥 在线用户管理</div>
+                    <div class="admin-list" id="adminUserList"></div>
+                </div>
+                <div class="settings-note">⭐ 授予临时管理员：对方将获得 <b class="admin-banner-count">30 秒</b> 管理员权限并收到蓝色提示。</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 蓝色临时管理员横幅 -->
+    <div class="admin-banner" id="adminBanner">
+        <span id="adminBannerText">🎉 你已获得管理员权限</span>
+        <span class="ab-count" id="adminBannerCount"></span>
+        <button class="ab-close" onclick="hideAdminBanner()">✕</button>
+    </div>
+
+    <!-- 提示 -->
+    <div class="toast-wrap" id="toastWrap"></div>
+    <!-- 上传进度 -->
+    <div class="upload-panel hidden" id="uploadPanel"></div>
+
+    <script>
+        // ============================================================
+        // 连接地址（HTTPS 下自动使用 wss）
+        // ============================================================
+        function getAutoWsUrl() {
+            const host = window.location.hostname;
+            const secure = window.location.protocol === 'https:';
+            const scheme = secure ? 'wss' : 'ws';
+            if (host === 'localhost' || host === '127.0.0.1') return scheme + '://localhost:8080';
+            // 生产环境：走平台 HTTPS 入口（Koyeb 等），不写端口；本地局域网则沿用页面端口
+            return scheme + '://' + window.location.host;
+        }
+
+        // ============================================================
+        // 安全工具
+        // ============================================================
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        // 转义后保留换行
+        function formatText(t) {
+            return escapeHtml(t).replace(/\n/g, '<br>');
+        }
+        const STORAGE_KEY = 'moyu_history_v1';
+        function loadHistory() {
+            try { const h = JSON.parse(localStorage.getItem(STORAGE_KEY)); return (h && h.plaza) ? h : { plaza: [] }; }
+            catch (e) { return { plaza: [] }; }
+        }
+        function saveHistory() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chatHistory)); } catch (e) { /* 存储已满时静默 */ }
+        }
+
+        // ============================================================
+        // 滑块验证
+        // ============================================================
+        class SliderCaptcha {
+            constructor(options = {}) {
+                this.container = options.container || document.body;
+                this.onSuccess = options.onSuccess || null;
+                this.onFail = options.onFail || null;
+                this.isVerified = false;
+                this.isDragging = false;
+                this.offsetX = 0;
+                this.maxX = 0;
+                this.currentX = 0;
+                this.sliderWidth = 50;
+                this.render();
+                this.bindEvents();
+            }
+            render() {
+                this.wrapper = document.createElement('div');
+                this.wrapper.className = 'captcha-container';
+                this.wrapper.innerHTML = `
+                    <div class="captcha-title"><span>🔒 请完成验证</span><button class="refresh-btn" id="captchaRefresh">⟳</button></div>
+                    <div class="captcha-track" id="captchaTrack">
+                        <div class="captcha-bg" id="captchaBg"></div>
+                        <div class="captcha-text" id="captchaText">👉 按住滑块拖动</div>
+                        <div class="captcha-slider" id="captchaSlider">➜</div>
+                    </div>
+                    <div class="captcha-status" id="captchaStatus"></div>
+                    <div class="captcha-verified" id="captchaVerified">✅ 验证通过</div>`;
+                this.container.prepend(this.wrapper);
+                this.track = this.wrapper.querySelector('#captchaTrack');
+                this.bg = this.wrapper.querySelector('#captchaBg');
+                this.text = this.wrapper.querySelector('#captchaText');
+                this.slider = this.wrapper.querySelector('#captchaSlider');
+                this.status = this.wrapper.querySelector('#captchaStatus');
+                this.verifiedEl = this.wrapper.querySelector('#captchaVerified');
+                this.refreshBtn = this.wrapper.querySelector('#captchaRefresh');
+                this.refreshBtn.addEventListener('click', (e) => { e.stopPropagation(); this.reset(); });
+                setTimeout(() => this.updateMaxX(), 100);
+            }
+            updateMaxX() {
+                if (!this.track) return;
+                this.maxX = this.track.getBoundingClientRect().width - this.sliderWidth;
+            }
+            bindEvents() {
+                this.slider.addEventListener('mousedown', (e) => {
+                    e.preventDefault(); if (this.isVerified) return;
+                    this.isDragging = true; this.slider.classList.add('dragging');
+                    this.offsetX = e.clientX - this.slider.getBoundingClientRect().left;
+                    document.body.style.userSelect = 'none'; this.status.textContent = '';
+                });
+                document.addEventListener('mousemove', (e) => { if (this.isDragging && !this.isVerified) this.onDrag(e.clientX); });
+                document.addEventListener('mouseup', () => { if (this.isDragging) { this.endDrag(); document.body.style.userSelect = ''; } });
+                this.slider.addEventListener('touchstart', (e) => {
+                    e.preventDefault(); if (this.isVerified) return;
+                    this.isDragging = true; this.slider.classList.add('dragging');
+                    this.offsetX = e.touches[0].clientX - this.slider.getBoundingClientRect().left;
+                    this.status.textContent = '';
+                }, { passive: false });
+                document.addEventListener('touchmove', (e) => {
+                    if (!this.isDragging || this.isVerified) return;
+                    e.preventDefault(); this.onDrag(e.touches[0].clientX);
+                }, { passive: false });
+                document.addEventListener('touchend', () => { if (this.isDragging) this.endDrag(); });
+                window.addEventListener('resize', () => { if (!this.isVerified) this.updateMaxX(); });
+            }
+            onDrag(clientX) {
+                if (!this.isDragging || this.isVerified) return;
+                let left = clientX - this.track.getBoundingClientRect().left - this.offsetX;
+                left = Math.max(0, Math.min(left, this.maxX));
+                this.currentX = left;
+                this.slider.style.left = left + 'px';
+                this.bg.style.width = (this.maxX ? (left / this.maxX * 100) : 0) + '%';
+                const ratio = this.maxX ? left / this.maxX : 0;
+                this.text.textContent = ratio > 0.85 ? '🔥 快成功了！' : ratio > 0.5 ? '继续拖动...' : '👉 按住滑块拖动';
+            }
+            endDrag() {
+                if (!this.isDragging || this.isVerified) { this.isDragging = false; return; }
+                this.isDragging = false; this.slider.classList.remove('dragging');
+                if (this.currentX >= this.maxX * 0.92) { this.verifySuccess(); }
+                else {
+                    this.status.textContent = '❌ 请拖到最右侧'; this.status.className = 'captcha-status error';
+                    this.slider.style.transition = 'left .3s'; this.slider.style.left = '0px';
+                    this.bg.style.transition = 'width .3s'; this.bg.style.width = '0%';
+                    this.text.textContent = '👉 按住滑块拖动'; this.currentX = 0;
+                    setTimeout(() => { this.slider.style.transition = ''; this.bg.style.transition = ''; }, 350);
+                    if (this.onFail) this.onFail();
+                }
+            }
+            verifySuccess() {
+                this.isVerified = true; this.slider.classList.add('success'); this.slider.textContent = '✓';
+                this.text.textContent = '✅ 验证通过'; this.status.textContent = '✅ 验证成功'; this.status.className = 'captcha-status success';
+                this.verifiedEl.classList.add('show');
+                const lb = document.getElementById('loginBtn'), rb = document.getElementById('registerBtn');
+                if (lb) { lb.disabled = false; lb.textContent = '登 录'; }
+                if (rb) { rb.disabled = false; rb.textContent = '注 册'; }
+                if (this.onSuccess) this.onSuccess();
+            }
+            reset() {
+                this.isVerified = false; this.isDragging = false; this.currentX = 0;
+                this.slider.classList.remove('success', 'dragging'); this.slider.textContent = '➜';
+                this.slider.style.left = '0px'; this.bg.style.width = '0%';
+                this.text.textContent = '👉 按住滑块拖动'; this.status.textContent = ''; this.status.className = 'captcha-status';
+                this.verifiedEl.classList.remove('show');
+                const lb = document.getElementById('loginBtn'), rb = document.getElementById('registerBtn');
+                if (lb) { lb.disabled = true; lb.textContent = '请先完成验证'; }
+                if (rb) { rb.disabled = true; rb.textContent = '请先完成验证'; }
+                setTimeout(() => this.updateMaxX(), 100);
+            }
+            get verified() { return this.isVerified; }
+        }
+
+        // ============================================================
+        // 全局变量
+        // ============================================================
+        let ws = null;
+        let currentUser = null;
+        let isAdmin = false;
+        let isTempAdmin = false;
+        let currentTab = 'plaza';
+        let currentRoomId = null;
+        let currentRoomName = null;
+        let isRoomCreator = false;
+        let isRoomAdmin = false;
+        let privateTarget = null;
+        let captchaInstance = null;
+        let loginPending = false;
+        let pendingRegister = null;
+        let needRelogin = false;
+        let manualClose = false;
+        let reconnectAttempts = 0;
+        let heartbeatInterval = null;
+        let reconnectTimer = null;
+        let sessionToken = null;
+        let chatHistory = loadHistory();
+        let mediaBuf = {};   // transfer_id -> {kind, meta, chunks, sender, room_id}（接收分块重组）
+        let uploadAckWait = {};   // upload_id -> {resolve}（等待服务端上传回执）
+
+        const WELCOME_MESSAGES = {
+            plaza: ['🏮 雅集初开，静候君至。', '🌸 春风十里，不如遇见你。', '🍵 一壶清茶，三两知己。', '🎋 墨香四溢，雅韵天成。', '✨ 星河滚烫，你是人间理想。'],
+            room: ['🏠 入室即安，与君共语。', '🪑 围炉夜话，灯火可亲。', '📜 谈笑有鸿儒，往来无白丁。', '🍵 寒夜客来茶当酒。'],
+            join_plaza: ['✨ 欢迎来到雅集广场！', '🌸 与君初相识，犹如故人归。', '🎋 有朋自远方来，不亦乐乎。'],
+            join_room: ['🏠 欢迎入室，与君共语。', '🪑 请坐，茶已煮好。', '📜 谈笑风生，尽在此时。'],
+            no_messages_plaza: ['🌸 静待友人至，共话雅集情。', '🍵 茶凉了可以续，话少了可以聊。', '📖 此时无声胜有声。'],
+            no_messages_room: ['🪑 独坐幽篁里，弹琴复长啸。', '📜 此时无事，便是好时光。', '🍵 茶香袅袅，心静如水。']
+        };
+
+        function getRandomMessage(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        function getAvatarColor(name) {
+            const colors = ['#3b82f6', '#0ea5e9', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#6366f1', '#ef4444'];
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) { hash = ((hash << 5) - hash) + name.charCodeAt(i); hash |= 0; }
+            return colors[Math.abs(hash) % colors.length];
+        }
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + 'B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + 'KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + 'MB';
+        }
+
+        // ============================================================
+        // 压缩
+        // ============================================================
+        function compressImage(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height; const max = 1280;
+                        if (w > max || h > max) { const r = Math.min(max / w, max / h); w *= r; h *= r; }
+                        const canvas = document.createElement('canvas'); canvas.width = Math.round(w); canvas.height = Math.round(h);
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                    };
+                    img.onerror = reject; img.src = e.target.result;
+                };
+                reader.onerror = reject; reader.readAsDataURL(file);
+            });
+        }
+        function compressVideo(file) {
+            return new Promise((resolve, reject) => {
+                // 安卓/部分浏览器不支持 MediaRecorder 或 captureStream，直接降级
+                if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+                    reject(new Error('unsupported')); return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const video = document.createElement('video');
+                    video.muted = true; video.playsInline = true;
+                    video.src = e.target.result;
+                    video.onloadedmetadata = () => {
+                        const canvas = document.createElement('canvas');
+                        const max = 1280;
+                        let w = video.videoWidth || 640, h = video.videoHeight || 480;
+                        if (w > max || h > max) { const r = Math.min(max / w, max / h); w *= r; h *= r; }
+                        canvas.width = Math.max(1, Math.floor(w)); canvas.height = Math.max(1, Math.floor(h));
+                        const ctx = canvas.getContext('2d');
+                        let mime = '';
+                        try {
+                            if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) mime = 'video/webm;codecs=vp9';
+                            else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8')) mime = 'video/webm;codecs=vp8';
+                            else if (MediaRecorder.isTypeSupported('video/webm')) mime = 'video/webm';
+                            else if (MediaRecorder.isTypeSupported('video/mp4')) mime = 'video/mp4';
+                        } catch (err) { mime = ''; }
+                        let stream;
+                        try { stream = canvas.captureStream(24); } catch (err) { reject(new Error('stream')); return; }
+                        let recorder;
+                        try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2200000 }); }
+                        catch (err) { reject(new Error('recorder')); return; }
+                        const chunks = [];
+                        recorder.ondataavailable = (c) => { if (c.data && c.data.size) chunks.push(c.data); };
+                        recorder.onstop = () => {
+                            const blob = new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
+                            const fr = new FileReader();
+                            fr.onload = () => resolve(fr.result);
+                            fr.onerror = () => reject(new Error('read'));
+                            fr.readAsDataURL(blob);
+                        };
+                        recorder.onerror = () => reject(new Error('recorder'));
+                        // 安全超时，避免安卓上长时间卡死
+                        setTimeout(() => { try { if (recorder.state === 'recording') recorder.stop(); } catch (e) { } }, 45000);
+                        video.play().catch(function () { });
+                        recorder.start();
+                        video.currentTime = 0;
+                        const target = Math.min(video.duration || 1, 30); // 最多编码前 30 秒
+                        const draw = () => {
+                            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                            if (video.currentTime < target && recorder.state === 'recording') {
+                                video.currentTime += 0.1;
+                                requestAnimationFrame(draw);
+                            } else if (recorder.state === 'recording') { recorder.stop(); }
+                        };
+                        draw();
+                    };
+                    video.onerror = () => reject(new Error('video'));
+                };
+                reader.onerror = () => reject(new Error('read'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ============================================================
+        // 聊天历史
+        // ============================================================
+        function getRoomKey(id) { return 'room_' + id; }
+        function getMessages(roomId) {
+            if (roomId === null) return chatHistory.plaza || [];
+            const key = getRoomKey(roomId);
+            if (!chatHistory[key]) chatHistory[key] = [];
+            return chatHistory[key];
+        }
+        function addMessageToHistory(roomId, msg) {
+            const arr = (roomId === null) ? (chatHistory.plaza || (chatHistory.plaza = [])) : (chatHistory[getRoomKey(roomId)] || (chatHistory[getRoomKey(roomId)] = []));
+            arr.push(msg);
+            if (arr.length > 500) { if (roomId === null) chatHistory.plaza = arr.slice(-500); else chatHistory[getRoomKey(roomId)] = arr.slice(-500); }
+            if (msg.type === 'message') saveHistory();
+        }
+
+        // ============================================================
+        // WebSocket
+        // ============================================================
+        function connectWebSocket() {
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+            const wsUrl = getAutoWsUrl();
+            showConnStatus('连接中...');
+
+            let wsTimeout = setTimeout(() => {
+                if (ws && ws.readyState !== WebSocket.OPEN) {
+                    const warning = document.getElementById('pluginWarning');
+                    if (warning) warning.classList.add('show');
+                    if (ws) ws.close();
+                    alert('⚠️ WebSocket 连接超时！\n\n可能原因：\n1. 浏览器插件（广告拦截器/油猴）拦截了连接\n2. 防火墙阻止了 Python\n\n解决方法：\n• 使用无痕模式（Ctrl+Shift+N）\n• 或关闭所有浏览器插件后重试');
+                }
+            }, 5000);
+
+            try { ws = new WebSocket(wsUrl); } catch (e) { alert('无法建立连接：' + e.message); return; }
+
+            ws.onopen = function () {
+                clearTimeout(wsTimeout);
+                const warning = document.getElementById('pluginWarning');
+                if (warning) warning.classList.remove('show');
+                reconnectAttempts = 0;
+                showConnStatus('');
+                startHeartbeat();
+                // 发送挂起的动作
+                if (pendingRegister) { ws.send(JSON.stringify({ type: 'register', ...pendingRegister })); pendingRegister = null; }
+                else if (loginPending) {
+                    const username = document.getElementById('loginUsername').value.trim();
+                    const password = document.getElementById('loginPassword').value.trim();
+                    ws.send(JSON.stringify({ type: 'login', username: username, password: password }));
+                    loginPending = false;
+                } else if (needRelogin && sessionToken) {
+                    ws.send(JSON.stringify({ type: 'relogin', token: sessionToken }));
+                    needRelogin = false;
+                }
+            };
+
+            ws.onmessage = (e) => {
+                try { handleMessage(JSON.parse(e.data)); } catch (err) { console.error('解析错误:', err); }
+            };
+
+            ws.onerror = function () {
+                clearTimeout(wsTimeout);
+                const warning = document.getElementById('pluginWarning');
+                if (warning) warning.classList.add('show');
+            };
+
+            ws.onclose = function () {
+                clearTimeout(wsTimeout);
+                stopHeartbeat();
+                if (manualClose) { manualClose = false; return; }
+                if (loginPending && reconnectAttempts < 3) {
+                    reconnectAttempts++;
+                    showConnStatus('连接失败，重连中...');
+                    scheduleReconnect(2000);
+                } else if (currentUser && reconnectAttempts < 10) {
+                    needRelogin = true;
+                    reconnectAttempts++;
+                    showConnStatus('连接断开，正在重连...');
+                    scheduleReconnect(Math.min(1500 * reconnectAttempts, 15000));
+                } else if (currentUser) {
+                    showConnStatus('已断开，请刷新重试');
+                    toast('连接已断开，请刷新页面', 'error');
+                }
+            };
+        }
+
+        function scheduleReconnect(delay) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(() => {
+                if (manualClose) return;
+                connectWebSocket();
+            }, delay);
+        }
+        function startHeartbeat() {
+            stopHeartbeat();
+            heartbeatInterval = setInterval(() => {
+                if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
+            }, 25000);
+        }
+        function stopHeartbeat() { if (heartbeatInterval) { clearInterval(heartbeatInterval); heartbeatInterval = null; } }
+        function showConnStatus(text) {
+            const el = document.getElementById('connStatus');
+            if (!el) return;
+            el.textContent = text;
+            el.classList.toggle('show', !!text);
+        }
+
+        // ============================================================
+        // 消息处理
+        // ============================================================
+        function handleMessage(data) {
+            switch (data.type) {
+                case 'register_success':
+                    toast('注册成功，请登录', 'success');
+                    document.getElementById('registerForm').classList.add('hidden');
+                    document.getElementById('loginTab').click();
+                    break;
+                case 'register_fail':
+                    toast('注册失败：' + data.message, 'error');
+                    break;
+                case 'login_success':
+                    applyLoginSuccess(data);
+                    break;
+                case 'login_fail':
+                    alert('❌ 登录失败：' + data.message);
+                    if (needRelogin) { needRelogin = false; sessionToken = null; logout(); }
+                    break;
+                case 'user_join_plaza':
+                    if (currentTab === 'plaza') updateUserList(data.plaza_users);
+                    addSystemMessage('plaza', '✨ ' + data.username + ' 进入广场');
+                    break;
+                case 'user_leave_plaza':
+                    if (currentTab === 'plaza') updateUserList(data.plaza_users);
+                    addSystemMessage('plaza', '👋 ' + data.username + ' 离开广场');
+                    break;
+                case 'plaza_message':
+                    if (currentTab === 'plaza') { displayMessage('plaza', data.message, 'received'); blink(); }
+                    addMessageToHistory(null, { type: 'message', data: data.message });
+                    break;
+                case 'plaza_info':
+                    if (currentTab === 'plaza') { updateUserList(data.plaza_users); updateRoomList(data.rooms); }
+                    break;
+                case 'room_created':
+                    switchToRoom(data.room_id, data.room_name, true, []);
+                    addSystemMessage('room_' + data.room_id, '✅ 房间 "' + data.room_name + '" 创建成功！');
+                    break;
+                case 'joined_room':
+                    switchToRoom(data.room_id, data.room_name, data.is_creator || false, data.room_users || []);
+                    addSystemMessage('room_' + data.room_id, '✅ 已加入房间 "' + data.room_name + '"');
+                    break;
+                case 'user_join_room':
+                    if (currentTab === 'room' && currentRoomId === data.room_id) renderRoomUsers(data.room_users);
+                    addSystemMessage('room_' + data.room_id, '✨ ' + data.username + ' 加入了房间');
+                    break;
+                case 'user_leave_room':
+                    if (currentTab === 'room' && currentRoomId === data.room_id) renderRoomUsers(data.room_users);
+                    addSystemMessage('room_' + data.room_id, '👋 ' + data.username + ' 离开了房间');
+                    break;
+                case 'room_message':
+                    if (currentTab === 'room' && currentRoomId === data.room_id) { displayMessage('room_' + data.room_id, data.message, 'received'); blink(); }
+                    addMessageToHistory(data.room_id, { type: 'message', data: data.message });
+                    break;
+                case 'room_settings_update':
+                    if (data.settings && data.settings.all_mute) toast('🔇 全员已禁言', 'error');
+                    break;
+                case 'room_disbanded':
+                    if (currentTab === 'room' && currentRoomId === data.room_id) {
+                        showSystemBanner('🔴 房间已被解散');
+                        setTimeout(() => switchToPlaza([], []), 1600);
+                    }
+                    break;
+                case 'kicked_from_room':
+                    alert(data.message);
+                    if (currentTab === 'room' && currentRoomId === data.room_id) switchToPlaza([], []);
+                    break;
+                case 'private_message':
+                    if (privateTarget === data.from) displayPrivateMessage(data);
+                    else toast('💬 来自 ' + data.from + ' 的私聊', 'success');
+                    break;
+                case 'private_message_sent':
+                    if (privateTarget === data.to) displayPrivateMessage({ from: currentUser, text: data.text, timestamp: data.timestamp });
+                    break;
+                case 'receive_image':
+                    if (data.room_id) { if (currentTab === 'room' && currentRoomId === data.room_id) displayImage('room_' + data.room_id, data.message, 'received'); }
+                    else if (currentTab === 'plaza') displayImage('plaza', data.message, 'received');
+                    break;
+                case 'receive_video':
+                    if (data.room_id) { if (currentTab === 'room' && currentRoomId === data.room_id) displayVideo('room_' + data.room_id, data.message, 'received'); }
+                    else if (currentTab === 'plaza') displayVideo('plaza', data.message, 'received');
+                    break;
+                case 'receive_file_info':
+                    if (data.room_id) { if (currentTab === 'room' && currentRoomId === data.room_id) displayFileWithDownload(data.message, 'received'); }
+                    else if (currentTab === 'plaza') displayFileWithDownload(data.message, 'received');
+                    break;
+                case 'media_start':
+                    mediaBuf[data.id] = { kind: data.kind, meta: data.meta, chunks: new Array(data.chunks || 0), sender: data.sender, room_id: data.room_id };
+                    break;
+                case 'media_chunk':
+                    if (mediaBuf[data.id]) mediaBuf[data.id].chunks[data.seq] = data.data;
+                    break;
+                case 'media_end':
+                    renderReceivedMedia(data.id);
+                    break;
+                case 'upload_result':
+                    resolveUploadResult(data.id, data.ok, data.message);
+                    break;
+                case 'room_list_update':
+                    if (currentTab === 'plaza') updateRoomList(data.rooms);
+                    break;
+                case 'system_message':
+                    showSystemBanner(data.message);
+                    break;
+                case 'admin_granted':
+                    grantTempAdminUI(data.duration || 30);
+                    break;
+                case 'admin_info':
+                    if (hasAdminPriv()) renderAdminUsers(data.users);
+                    break;
+                case 'success':
+                    toast(data.message, 'success');
+                    break;
+                case 'error':
+                    toast('❌ ' + (data.message || '出错了'), 'error');
+                    break;
+                case 'back_to_plaza':
+                    switchToPlaza([], []);
+                    break;
+                case 'force_logout':
+                    toast(data.message || '您已被管理员踢出', 'error');
+                    logout();
+                    break;
+                case 'account_deleted':
+                    closeSettings();
+                    toast(data.message || '账号已注销', 'success');
+                    logout();
+                    break;
+                default:
+                    console.log('⚠️ 未知消息类型:', data.type);
+            }
+        }
+
+        function applyLoginSuccess(data) {
+            currentUser = data.username;
+            isAdmin = !!data.is_admin;
+            isTempAdmin = false;
+            if (data.token) { sessionToken = data.token; try { sessionStorage.setItem('moyu_token', data.token); } catch (e) { } }
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('mainApp').classList.add('active');
+            document.getElementById('userName').innerHTML = escapeHtml(data.username) + (isAdmin ? ' <span class="admin-badge">管理员</span>' : '');
+            applyAvatar();
+            updateAdminUI();
+            switchToPlaza(data.plaza_users || [], data.rooms || []);
+            if (needRelogin) { needRelogin = false; showConnStatus(''); toast('已重新连接', 'success'); }
+        }
+
+        // ============================================================
+        // UI 渲染
+        // ============================================================
+        function updateUserList(users) {
+            const container = document.getElementById('userList');
+            if (!users || users.length === 0) { container.innerHTML = '<div class="empty-state">🌸 静待友人至</div>'; return; }
+            container.innerHTML = users.map(u => `
+                <div class="user-item" onclick="startPrivateChat('${escapeHtml(u.username)}')">
+                    <div class="avatar-small" style="background:${getAvatarColor(u.username)}">${escapeHtml(String(u.username).charAt(0).toUpperCase())}</div>
+                    <div class="item-name">${escapeHtml(u.username)}</div>
+                    <span style="font-size:11px;color:var(--text-faint);">${u.gender === '男' ? '♂' : (u.gender === '女' ? '♀' : '⚪')}</span>
+                </div>`).join('');
+        }
+        function updateRoomList(rooms) {
+            const container = document.getElementById('roomList');
+            if (!rooms || rooms.length === 0) { container.innerHTML = '<div class="empty-state">🏠 暂无房间，创建第一个吧</div>'; return; }
+            container.innerHTML = rooms.map(r => `
+                <div class="room-item" onclick="joinRoom('${r.id}', ${!!r.has_password})">
+                    <span style="margin-right:8px;">${r.has_password ? '🔒' : '🏠'}</span>
+                    <div class="item-name">${escapeHtml(r.name)}</div>
+                    <span class="item-count">${r.user_count}人</span>
+                </div>`).join('');
+        }
+        function renderRoomUsers(users) {
+            const container = document.getElementById('userList');
+            if (!users || users.length === 0) { container.innerHTML = '<div class="empty-state">🌸 静待友人至</div>'; return; }
+            container.innerHTML = users.map(u => `
+                <div class="user-item" onclick="startPrivateChat('${escapeHtml(u.username)}')">
+                    <div class="avatar-small" style="background:${getAvatarColor(u.username)}">${escapeHtml(String(u.username).charAt(0).toUpperCase())}</div>
+                    <div class="item-name">${escapeHtml(u.username)}${u.is_creator ? ' <span class="room-marker">👑</span>' : ''}</div>
+                    <span style="font-size:11px;color:var(--text-faint);">${u.gender === '男' ? '♂' : (u.gender === '女' ? '♀' : '⚪')}</span>
+                </div>`).join('');
+        }
+
+        function switchToPlaza(users, rooms) {
+            currentTab = 'plaza'; currentRoomId = null; currentRoomName = null;
+            isRoomCreator = false; isRoomAdmin = false; privateTarget = null;
+            document.getElementById('chatTitle').innerHTML = '🏮 广场 · 雅集 <span class="chat-subtitle">' + escapeHtml(getRandomMessage(WELCOME_MESSAGES.plaza)) + '</span>';
+            document.getElementById('roomActions').innerHTML = '';
+            document.getElementById('createRoomBtn').style.display = 'block';
+            updateUserList(users); updateRoomList(rooms); renderMessages('plaza');
+            const msgs = getMessages(null);
+            if (msgs.length === 0) {
+                addSystemMessage('plaza', getRandomMessage(WELCOME_MESSAGES.join_plaza));
+                addSystemMessage('plaza', getRandomMessage(WELCOME_MESSAGES.no_messages_plaza));
+            }
+        }
+        function switchToRoom(roomId, roomName, isCreator, users) {
+            currentTab = 'room'; currentRoomId = roomId; currentRoomName = roomName;
+            isRoomCreator = isCreator; isRoomAdmin = isCreator || hasAdminPriv(); privateTarget = null;
+            document.getElementById('chatTitle').innerHTML = '🏠 ' + escapeHtml(roomName) + ' <span class="chat-subtitle">' + escapeHtml(getRandomMessage(WELCOME_MESSAGES.room)) + '</span>';
+            document.getElementById('createRoomBtn').style.display = 'none';
+            document.getElementById('roomActions').innerHTML = isRoomAdmin ? `
+                <button class="btn-glass" onclick="toggleAllMute()" title="全员禁言">🔇</button>
+                <button class="btn-glass" onclick="showUserMenu()" title="管理成员">👥</button>
+                <button class="btn-glass btn-danger" onclick="leaveRoom()" title="离开房间">🚪</button>` : `
+                <button class="btn-glass btn-danger" onclick="leaveRoom()" title="离开房间">🚪</button>`;
+            renderRoomUsers(users); renderMessages('room_' + roomId);
+            const msgs = getMessages(roomId);
+            if (msgs.length === 0) {
+                addSystemMessage('room_' + roomId, getRandomMessage(WELCOME_MESSAGES.join_room));
+                addSystemMessage('room_' + roomId, getRandomMessage(WELCOME_MESSAGES.no_messages_room));
+            }
+        }
+
+        function renderMessages(chatKey) {
+            const container = document.getElementById('messagesArea');
+            container.innerHTML = '';
+            const msgs = chatKey === 'plaza' ? getMessages(null) : getMessages(currentRoomId);
+            if (!msgs || msgs.length === 0) return;
+            msgs.forEach(msg => {
+                if (msg.type === 'system') {
+                    const div = document.createElement('div'); div.className = 'system-message'; div.textContent = msg.data; container.appendChild(div);
+                } else if (msg.type === 'message') {
+                    displayMessage(chatKey, msg.data, msg.data.sender === currentUser ? 'sent' : 'received');
+                }
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // ============================================================
+        // 消息显示
+        // ============================================================
+        function displayMessage(chatKey, msg, type) {
+            const container = document.getElementById('messagesArea');
+            const div = document.createElement('div'); div.className = 'message ' + type;
+            const sender = escapeHtml(msg.sender || '用户');
+            const time = msg.timestamp || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            const adminBadge = msg.is_admin ? '<span class="admin-marker">👑</span>' : '';
+            const creatorBadge = msg.is_creator ? '<span class="room-marker">房主</span>' : '';
+            div.innerHTML = `<div class="message-bubble">
+                <div class="message-sender">${sender}${creatorBadge}${adminBadge}</div>
+                <div class="message-text">${formatText(msg.text || '')}</div>
+                <div class="message-time">${time}</div></div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        function displayImage(chatKey, msg, type) {
+            const container = document.getElementById('messagesArea');
+            const div = document.createElement('div'); div.className = 'message ' + type;
+            const sender = escapeHtml(msg.sender || '用户');
+            const time = msg.timestamp || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            const adminBadge = msg.is_admin ? '<span class="admin-marker">👑</span>' : '';
+            div.innerHTML = `<div class="message-bubble">
+                <div class="message-sender">${sender}${adminBadge}</div>
+                <img src="${escapeHtml(msg.imageData)}" class="image-message" alt="图片" onclick="showLightbox(this.src)">
+                <div class="message-time">${time}</div></div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        function displayVideo(chatKey, msg, type) {
+            const container = document.getElementById('messagesArea');
+            const div = document.createElement('div'); div.className = 'message ' + type;
+            const sender = escapeHtml(msg.sender || '用户');
+            const time = msg.timestamp || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            const adminBadge = msg.is_admin ? '<span class="admin-marker">👑</span>' : '';
+            div.innerHTML = `<div class="message-bubble">
+                <div class="message-sender">${sender}${adminBadge}</div>
+                <video src="${escapeHtml(msg.videoData)}" class="video-message" controls></video>
+                <div class="message-time">${time}</div></div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // base64 → Blob URL（避免超大 data URL 引发的内存/兼容问题）
+        function b64ToObjectUrl(b64, mime) {
+            try {
+                const binary = atob(b64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                return URL.createObjectURL(new Blob([bytes], { type: mime || 'application/octet-stream' }));
+            } catch (e) { return ''; }
+        }
+        function displayFileWithDownload(msg, type) {
+            const container = document.getElementById('messagesArea');
+            const div = document.createElement('div'); div.className = 'message ' + type;
+            const sender = escapeHtml(msg.sender || '未知');
+            const time = msg.timestamp || new Date().toLocaleTimeString();
+            const adminBadge = msg.is_admin ? '<span class="admin-marker">👑</span>' : '';
+            const fileName = escapeHtml(msg.fileName || '文件');
+            let downloadHtml = '';
+            const dataUrl = msg.fileUrl || (msg.fileData ? b64ToObjectUrl(msg.fileData, msg.fileType || 'application/octet-stream') : '');
+            if (dataUrl) {
+                downloadHtml = `<a href="${dataUrl}" download="${fileName}" class="file-download-link" rel="noopener">⬇️ 下载</a>`;
+            } else {
+                downloadHtml = `<span style="color:var(--text-faint);font-size:12px;">⚠️ 文件内容不可用</span>`;
+            }
+            div.innerHTML = `<div class="message-bubble">
+                <div class="message-sender">${sender}${adminBadge}</div>
+                <div style="font-size:14px;">📎 ${fileName} (${formatFileSize(msg.fileSize)})</div>
+                ${downloadHtml}
+                <div class="message-time">${time}</div></div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 重组分块接收的媒体并渲染
+        function renderReceivedMedia(id) {
+            const b = mediaBuf[id];
+            if (!b) return;
+            delete mediaBuf[id];
+            const data = (b.chunks || []).join('');
+            if (!data) return;
+            const meta = b.meta || {};
+            if (b.kind === 'image') {
+                const url = 'data:' + (meta.imageMime || 'image/jpeg') + ';base64,' + data;
+                const msg = { imageData: url, imageName: meta.imageName, sender: meta.sender, timestamp: meta.timestamp, is_admin: meta.is_admin, gender: meta.gender };
+                if (b.room_id) { if (currentTab === 'room' && currentRoomId === b.room_id) displayImage('room_' + b.room_id, msg, 'received'); }
+                else if (currentTab === 'plaza') displayImage('plaza', msg, 'received');
+            } else if (b.kind === 'video') {
+                const url = 'data:' + (meta.videoMime || 'video/webm') + ';base64,' + data;
+                const msg = { videoData: url, videoName: meta.videoName, sender: meta.sender, timestamp: meta.timestamp, is_admin: meta.is_admin, gender: meta.gender };
+                if (b.room_id) { if (currentTab === 'room' && currentRoomId === b.room_id) displayVideo('room_' + b.room_id, msg, 'received'); }
+                else if (currentTab === 'plaza') displayVideo('plaza', msg, 'received');
+            } else {
+                msg = { fileName: meta.fileName, fileSize: meta.fileSize, fileType: meta.fileType, fileUrl: b64ToObjectUrl(data, meta.fileType || 'application/octet-stream'), sender: meta.sender, timestamp: meta.timestamp, is_admin: meta.is_admin, gender: meta.gender };
+                if (b.room_id) { if (currentTab === 'room' && currentRoomId === b.room_id) displayFileWithDownload(msg, 'received'); }
+                else if (currentTab === 'plaza') displayFileWithDownload(msg, 'received');
+            }
+        }
+
+        function displayPrivateMessage(msg) {
+            const container = document.getElementById('messagesArea');
+            const div = document.createElement('div');
+            const type = msg.from === currentUser ? 'sent' : 'received';
+            div.className = 'message ' + type;
+            const sender = escapeHtml(msg.from || '未知');
+            const time = msg.timestamp || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            div.innerHTML = `<div class="message-bubble" style="${type === 'received' ? 'border-color:rgba(167,139,250,.4);' : ''}">
+                <div class="message-sender">💬 ${sender} <span style="color:rgba(167,139,250,.6);font-size:10px;">私聊</span></div>
+                <div class="message-text">${formatText(msg.text || '')}</div>
+                <div class="message-time">${time}</div></div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addSystemMessage(chatKey, text) {
+            const container = document.getElementById('messagesArea');
+            const div = document.createElement('div'); div.className = 'system-message'; div.textContent = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            addMessageToHistory(chatKey === 'plaza' ? null : currentRoomId, { type: 'system', data: text });
+        }
+        // 全局公告（不入历史）
+        function showSystemBanner(text) {
+            const container = document.getElementById('messagesArea');
+            const div = document.createElement('div'); div.className = 'system-message'; div.textContent = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        function blink() {
+            const area = document.getElementById('messagesArea');
+            area.classList.add('blink'); setTimeout(() => area.classList.remove('blink'), 1500);
+        }
+
+        // ============================================================
+        // 发送消息
+        // ============================================================
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text) return;
+            if (!ws || ws.readyState !== WebSocket.OPEN) { toast('连接已断开，消息未发送', 'error'); showConnStatus('正在重连...'); return; }
+
+            if (privateTarget) {
+                const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                displayPrivateMessage({ from: currentUser, text: text, timestamp: now });
+                ws.send(JSON.stringify({ type: 'private_message', target: privateTarget, text: text }));
+                input.value = ''; playSound();
+                return;
+            }
+
+            const msg = {
+                text: text, sender: currentUser,
+                timestamp: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                is_creator: isRoomCreator && currentTab === 'room', is_admin: isAdmin
+            };
+            if (currentTab === 'plaza') {
+                displayMessage('plaza', msg, 'sent');
+                addMessageToHistory(null, { type: 'message', data: msg });
+                ws.send(JSON.stringify({ type: 'plaza_message', text: text }));
+            } else if (currentTab === 'room' && currentRoomId) {
+                displayMessage('room_' + currentRoomId, msg, 'sent');
+                addMessageToHistory(currentRoomId, { type: 'message', data: msg });
+                ws.send(JSON.stringify({ type: 'room_message', text: text }));
+            }
+            input.value = ''; playSound();
+        }
+
+        // ============================================================
+        // 私聊
+        // ============================================================
+        window.startPrivateChat = function (username) {
+            if (username === currentUser) { toast('不能和自己私聊', 'error'); return; }
+            privateTarget = username;
+            document.getElementById('chatTitle').innerHTML = '💬 私聊 · ' + escapeHtml(username) + ' <span class="chat-subtitle">点击用户可切换</span>';
+            document.getElementById('roomActions').innerHTML = '<button class="btn-glass" onclick="closePrivateChat()">✕ 结束私聊</button>';
+            document.getElementById('createRoomBtn').style.display = 'none';
+            document.getElementById('messagesArea').innerHTML = '';
+            showSystemBanner('💬 开始与 ' + username + ' 私聊');
+            document.getElementById('messageInput').focus();
+        };
+        window.closePrivateChat = function () {
+            privateTarget = null;
+            if (currentTab === 'plaza') {
+                switchToPlaza([], []);
+                if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'get_plaza_info' }));
+            } else if (currentTab === 'room' && currentRoomId) {
+                // 恢复到房间视图（重新渲染房间消息）
+                renderMessages('room_' + currentRoomId);
+            }
+        };
+
+        // ============================================================
+        // 图片 / 视频 / 文件
+        // ============================================================
+        function wsReady() { return ws && ws.readyState === WebSocket.OPEN; }
+
+        const UPLOAD_CHUNK = 256 * 1024;
+        const MAX_ORIGINAL_FILE = 34 * 1024 * 1024;  // 原始文件上限（34MB，base64 后约 45MB < 服务端 50MB 上限）
+
+        // ====== 上传进度面板 ======
+        function createUploadUI(kind, name, sizeBytes) {
+            const panel = document.getElementById('uploadPanel');
+            if (!panel) return null;
+            panel.classList.remove('hidden');
+            const item = document.createElement('div'); item.className = 'upload-item';
+            item.innerHTML = `<div class="up-head"><span class="up-name">${escapeHtml(name || kind)}</span><span class="up-size" style="color:var(--text-faint);flex-shrink:0;">${escapeHtml(sizeBytes ? formatFileSize(sizeBytes) : '')}</span><span class="up-cancel" title="取消">✕</span></div>
+                <div class="up-bar"><i></i></div>
+                <div class="up-status">准备上传…</div>`;
+            panel.appendChild(item);
+            return {
+                root: item,
+                bar: item.querySelector('.up-bar i'),
+                status: item.querySelector('.up-status'),
+                cancelBtn: item.querySelector('.up-cancel'),
+                remove: function () {
+                    try { item.remove(); } catch (e) { }
+                    if (!panel.querySelector('.upload-item')) panel.classList.add('hidden');
+                }
+            };
+        }
+        function updateUploadUI(ui, pct, statusTxt) {
+            if (!ui) return;
+            if (pct !== null) ui.bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+            if (statusTxt) ui.status.textContent = statusTxt;
+        }
+
+        // ====== 服务端回执等待 ======
+        function waitUploadAck(id, timeout) {
+            return new Promise((resolve) => {
+                const timer = setTimeout(() => resolve('timeout'), timeout || 15000);
+                uploadAckWait[id] = { resolve: (ok) => { clearTimeout(timer); resolve(ok); } };
+            });
+        }
+        function resolveUploadResult(id, ok, message) {
+            const w = uploadAckWait[id];
+            if (!w) return;
+            delete uploadAckWait[id];
+            w.resolve(ok ? 'ok' : 'fail');
+            if (!ok && message) toast(message, 'error');
+        }
+
+        // ====== 分块上传（带进度 / 服务端回执 / 取消） ======
+        function uploadMedia(kind, dataUrl, meta) {
+            return new Promise((resolve) => {
+                if (!wsReady()) { toast('连接已断开，请稍后再试', 'error'); showConnStatus('正在重连...'); resolve(false); return; }
+                const comma = dataUrl.indexOf(',');
+                const head = dataUrl.slice(0, comma);
+                let mime = meta.mime || 'application/octet-stream';
+                const mm = head.match(/data:([^;]+)/); if (mm) mime = mm[1];
+                const b64 = dataUrl.slice(comma + 1);
+                if (!b64) { toast('文件内容为空', 'error'); resolve(false); return; }
+                if (b64.length > 50 * 1024 * 1024) { toast('文件过大，无法发送', 'error'); resolve(false); return; }
+                const id = kind + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+                const totalChunks = Math.ceil(b64.length / UPLOAD_CHUNK);
+                let cancelled = false;
+                const ui = createUploadUI(kind, meta.name, meta.size);
+                const finish = (ok, statusTxt) => {
+                    if (ok) updateUploadUI(ui, 100, statusTxt || '✓ 已发送');
+                    else updateUploadUI(ui, null, statusTxt || '发送失败');
+                    setTimeout(() => { if (ui) ui.remove(); }, ok ? 1000 : 2600);
+                    resolve(ok);
+                };
+                if (ui) ui.cancelBtn.onclick = () => {
+                    cancelled = true;
+                    updateUploadUI(ui, null, '已取消');
+                    setTimeout(() => { if (ui) ui.remove(); }, 800);
+                    try { ws.send(JSON.stringify({ type: 'upload_cancel', id })); } catch (e) { }
+                    resolve(false);
+                };
+                try {
+                    ws.send(JSON.stringify({ type: 'upload_start', id, kind, total: b64.length, meta: { name: meta.name, mime: mime, size: meta.size } }));
+                } catch (e) { finish(false, '连接异常，上传失败'); return; }
+                updateUploadUI(ui, 0, '正在上传 0/' + totalChunks);
+                // 分批入队发送：每批让出主线程，保持界面可响应
+                const sendChunks = async () => {
+                    for (let i = 0; i < totalChunks; i += 4) {
+                        if (cancelled || !wsReady()) return false;
+                        const end = Math.min(i + 4, totalChunks);
+                        for (let j = i; j < end; j++) {
+                            try {
+                                ws.send(JSON.stringify({ type: 'upload_chunk', id, seq: j, data: b64.slice(j * UPLOAD_CHUNK, (j + 1) * UPLOAD_CHUNK) }));
+                            } catch (e) { return false; }
+                        }
+                        updateUploadUI(ui, Math.round(end / totalChunks * 100), '正在上传 ' + end + '/' + totalChunks);
+                        await new Promise(r => setTimeout(r, 0));
+                    }
+                    if (cancelled || !wsReady()) return false;
+                    try { ws.send(JSON.stringify({ type: 'upload_end', id })); } catch (e) { return false; }
+                    updateUploadUI(ui, 100, '已发送，等待服务器确认…');
+                    return true;
+                };
+                sendChunks().then((sentAll) => {
+                    if (cancelled) return;
+                    if (!sentAll) { finish(false, '连接中断，上传未完成'); return; }
+                    waitUploadAck(id).then((r) => {
+                        if (cancelled) return;
+                        if (r === 'ok') { finish(true); playSound(); }
+                        else if (r === 'fail') finish(false, '发送失败');
+                        else if (!wsReady()) finish(false, '连接断开，上传未完成');
+                        else { finish(true, '已发送（未收到回执）'); playSound(); }
+                    });
+                });
+            });
+        }
+
+        // 媒体消息只把轻量摘要写入本地历史（不存大 base64，避免撑爆 localStorage）
+        function addMediaSummaryToHistory(chatKey, kindName, name, size) {
+            if (!chatKey) return;
+            const rid = chatKey === 'plaza' ? null : currentRoomId;
+            const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            addMessageToHistory(rid, { type: 'message', data: { text: '[' + kindName + '] ' + name + (size ? ' (' + formatFileSize(size) + ')' : ''), sender: currentUser, timestamp: now, is_admin: isAdmin } });
+        }
+
+        function sendImage() {
+            const input = document.createElement('input');
+            input.type = 'file'; input.accept = 'image/*';
+            input.onchange = async (e) => {
+                const file = e.target.files[0]; if (!file) return;
+                if (!wsReady()) { toast('连接已断开，请稍后再试', 'error'); showConnStatus('正在重连...'); return; }
+                try {
+                    const compressed = await compressImage(file);
+                    const b64Len = compressed.indexOf(',') >= 0 ? compressed.length - compressed.indexOf(',') - 1 : compressed.length;
+                    if (b64Len > 50 * 1024 * 1024) { toast('图片过大，无法发送', 'error'); return; }
+                    const msg = { imageData: compressed, imageName: file.name, sender: currentUser, timestamp: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), is_admin: isAdmin };
+                    const chatKey = currentTab === 'plaza' ? 'plaza' : (currentTab === 'room' && currentRoomId ? 'room_' + currentRoomId : null);
+                    if (chatKey) displayImage(chatKey, msg, 'sent');
+                    const ok = await uploadMedia('image', compressed, { name: file.name, size: file.size });
+                    if (ok && chatKey) addMediaSummaryToHistory(chatKey, '图片', file.name, file.size);
+                } catch (err) { toast('图片压缩失败，请重试', 'error'); }
+            };
+            input.click();
+        }
+        function sendVideo() {
+            const input = document.createElement('input');
+            input.type = 'file'; input.accept = 'video/*';
+            input.onchange = async (e) => {
+                const file = e.target.files[0]; if (!file) return;
+                if (!wsReady()) { toast('连接已断开，请稍后再试', 'error'); showConnStatus('正在重连...'); return; }
+                const chatKey = currentTab === 'plaza' ? 'plaza' : (currentTab === 'room' && currentRoomId ? 'room_' + currentRoomId : null);
+                const doSend = (data, previewSrc) => {
+                    const msg = { videoData: previewSrc || data, videoName: file.name, sender: currentUser, timestamp: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), is_admin: isAdmin };
+                    if (chatKey) displayVideo(chatKey, msg, 'sent');
+                    uploadMedia('video', data, { name: file.name, size: file.size, mime: file.type }).then(ok => { if (ok && chatKey) addMediaSummaryToHistory(chatKey, '视频', file.name, file.size); });
+                    playSound();
+                };
+                // ≤34MB：原样上传，保留原始清晰度（旧版强制转码重录，慢且掉画质）
+                if (file.size <= MAX_ORIGINAL_FILE) {
+                    const fr = new FileReader();
+                    fr.onload = () => doSend(fr.result, URL.createObjectURL(file));
+                    fr.onerror = () => toast('视频读取失败', 'error');
+                    fr.readAsDataURL(file);
+                    return;
+                }
+                // 超限：尝试压缩为低清短片段（仅保留前 30 秒）
+                toast('视频超过 34MB，正在压缩…', 'success');
+                try {
+                    const data = await compressVideo(file);
+                    if (data.indexOf(',') >= 0 && (data.length - data.indexOf(',') - 1) > 50 * 1024 * 1024) { toast('压缩后仍过大，无法发送', 'error'); return; }
+                    doSend(data);
+                } catch (err) {
+                    toast('视频过大且无法压缩，请选择更小的视频', 'error');
+                }
+            };
+            input.click();
+        }
+        function sendFile() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.onchange = (e) => {
+                const file = e.target.files[0]; if (!file) return;
+                if (!wsReady()) { toast('连接已断开，请稍后再试', 'error'); showConnStatus('正在重连...'); return; }
+                if (!file.size) { toast('空文件无法发送', 'error'); return; }
+                if (file.size > MAX_ORIGINAL_FILE) { toast('文件超过 34MB，无法发送', 'error'); return; }
+                const chatKey = currentTab === 'plaza' ? 'plaza' : (currentTab === 'room' && currentRoomId ? 'room_' + currentRoomId : null);
+                // 先本地渲染可下载的文件卡片（与接收端一致）
+                const localUrl = URL.createObjectURL(file);
+                const msg = { fileName: file.name, fileSize: file.size, fileType: file.type || 'application/octet-stream', fileUrl: localUrl, sender: currentUser, timestamp: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), is_admin: isAdmin };
+                if (chatKey) displayFileWithDownload(msg, 'sent');
+                const reader = new FileReader();
+                reader.onload = function () {
+                    uploadMedia('file', reader.result, { name: file.name, size: file.size, mime: file.type }).then(ok => {
+                        if (ok && chatKey) addMediaSummaryToHistory(chatKey, '文件', file.name, file.size);
+                    });
+                    playSound();
+                };
+                reader.onerror = () => toast('文件读取失败', 'error');
+                reader.readAsDataURL(file);
+            };
+            input.click();
+        }
+
+        // ============================================================
+        // 房间操作
+        // ============================================================
+        window.joinRoom = function (roomId, hasPassword) {
+            let pwd = '';
+            if (hasPassword) { pwd = prompt('该房间需要密码：'); if (pwd === null) return; }
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'join_room', roomId: roomId, password: pwd }));
+        };
+        function createRoom() {
+            const name = prompt('请输入房间名称：'); if (!name) return;
+            const hasPwd = confirm('是否设置密码？'); let pwd = '';
+            if (hasPwd) { pwd = prompt('请输入房间密码：'); if (pwd === null) return; }
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'create_room', roomName: name, password: pwd }));
+        }
+        function leaveRoom() {
+            if (!confirm('确定要离开当前房间吗？')) return;
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'leave_room' }));
+            switchToPlaza([], []);
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'get_plaza_info' }));
+        }
+        function toggleAllMute() {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'room_action', action: 'set_all_mute', value: true }));
+        }
+        function showUserMenu() {
+            const target = prompt('👥 管理成员：\n@用户名 禁言\n!用户名 解除禁言\n#用户名 踢出');
+            if (!target) return;
+            const cmd = target[0], name = target.substring(1);
+            if (cmd === '@') ws.send(JSON.stringify({ type: 'room_action', action: 'mute_user', target: name }));
+            else if (cmd === '!') ws.send(JSON.stringify({ type: 'room_action', action: 'unmute_user', target: name }));
+            else if (cmd === '#') { if (confirm('确定要踢出 ' + name + ' 吗？')) ws.send(JSON.stringify({ type: 'room_action', action: 'kick_user', target: name })); }
+        }
+
+        // ============================================================
+        // 辅助
+        // ============================================================
+        let audioCtx = null;
+        function playSound() {
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = 'sine'; o.frequency.value = 880; g.gain.value = 0.06;
+                o.connect(g); g.connect(audioCtx.destination); o.start();
+                setTimeout(() => { try { o.stop(); } catch (e) { } }, 120);
+            } catch (e) { }
+        }
+
+        function showLightbox(src) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightbox').classList.add('show');
+        }
+        function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
+
+        function toast(text, type) {
+            const wrap = document.getElementById('toastWrap');
+            const el = document.createElement('div'); el.className = 'toast ' + (type || '');
+            el.textContent = text; wrap.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .4s'; setTimeout(() => el.remove(), 400); }, 2600);
+        }
+
+        // ============================================================
+        // 主题（深色 / 浅色 / 跟随系统）
+        // ============================================================
+        const THEME_MODE_KEY = 'moyu_theme';
+        let themeMode = 'system';
+        try { themeMode = localStorage.getItem(THEME_MODE_KEY) || 'system'; } catch (e) { }
+        const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+        function resolveTheme(mode) {
+            if (mode === 'system') return themeMedia.matches ? 'dark' : 'light';
+            return mode;
+        }
+        function applyTheme(mode) {
+            themeMode = mode;
+            try { localStorage.setItem(THEME_MODE_KEY, mode); } catch (e) { }
+            document.documentElement.setAttribute('data-theme', resolveTheme(mode));
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.themeMode === mode));
+        }
+        function pickTheme(mode) { applyTheme(mode); }
+        if (themeMedia.addEventListener) themeMedia.addEventListener('change', () => { if (themeMode === 'system') applyTheme('system'); });
+
+        // ============================================================
+        // 主题色（界面主色自定义）
+        // ============================================================
+        const ACCENT_KEY = 'moyu_accent';
+        const ACCENTS = {
+            'blue': { name: '蓝青', rgb: '59,130,246', rgb2: '34,211,238', h1: '#3b82f6', h2: '#22d3ee', h3: '#0ea5e9' },
+            'sky': { name: '天蓝', rgb: '14,165,233', rgb2: '56,189,248', h1: '#0ea5e9', h2: '#38bdf8', h3: '#0ea5e9' },
+            'teal': { name: '青碧', rgb: '20,184,166', rgb2: '45,212,191', h1: '#14b8a6', h2: '#2dd4bf', h3: '#0d9488' },
+            'green': { name: '薄荷', rgb: '34,197,94', rgb2: '74,222,128', h1: '#22c55e', h2: '#4ade80', h3: '#16a34a' },
+            'orange': { name: '暖橙', rgb: '249,115,22', rgb2: '251,146,60', h1: '#f97316', h2: '#fb923c', h3: '#ea580c' },
+            'pink': { name: '粉霞', rgb: '236,72,153', rgb2: '251,113,133', h1: '#ec4899', h2: '#fb7185', h3: '#db2777' },
+        };
+        function applyAccentColor(key) {
+            const a = ACCENTS[key] || ACCENTS.blue;
+            const st = document.documentElement.style;
+            st.setProperty('--accent-rgb', a.rgb);
+            st.setProperty('--accent2-rgb', a.rgb2);
+            st.setProperty('--accent-1', a.h1);
+            st.setProperty('--accent-2', a.h2);
+            st.setProperty('--accent-3', a.h3);
+            st.setProperty('--accent-glow', 'rgba(' + a.rgb + ',0.5)');
+            st.setProperty('--shadow-glow', '0 14px 44px rgba(' + a.rgb + ',0.32)');
+            try { localStorage.setItem(ACCENT_KEY, key); } catch (e) { }
+            // 高亮选中
+            document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('selected', s.dataset.accent === key));
+        }
+        function pickAccent(key) { applyAccentColor(key); }
+        function renderAccentRow() {
+            const row = document.getElementById('accentRow');
+            if (!row) return;
+            let cur = 'blue';
+            try { cur = localStorage.getItem(ACCENT_KEY) || 'blue'; } catch (e) { }
+            row.innerHTML = Object.keys(ACCENTS).map(k => {
+                const a = ACCENTS[k];
+                const sel = k === cur ? ' selected' : '';
+                return `<div class="color-swatch${sel}" style="background:linear-gradient(135deg, ${a.h1}, ${a.h2})" data-accent="${k}" onclick="pickAccent('${k}')" title="${a.name}"></div>`;
+            }).join('');
+        }
+        // 初始化主题色
+        (function initAccent() {
+            let key = 'blue';
+            try { key = localStorage.getItem(ACCENT_KEY) || 'blue'; } catch (e) { }
+            applyAccentColor(key);
+        })();
+
+        // ============================================================
+        // 头像（本地保存：预设 或 上传）
+        // ============================================================
+        const AVATAR_KEY = 'moyu_avatar';
+        const PRESET_AVATARS = { 'preset-0': '🐼', 'preset-1': '🦊', 'preset-2': '🌸' };
+        function applyAvatar() {
+            const av = document.getElementById('userAvatar');
+            if (!av) return;
+            let val = null; try { val = localStorage.getItem(AVATAR_KEY); } catch (e) { }
+            if (!val) {
+                av.innerHTML = currentUser ? currentUser.charAt(0).toUpperCase() : '😀';
+                av.style.background = currentUser ? getAvatarColor(currentUser) : '';
+                av.style.backgroundImage = ''; av.classList.remove('has-img');
+            } else if (PRESET_AVATARS[val]) {
+                av.innerHTML = PRESET_AVATARS[val];
+                av.style.background = ''; av.style.backgroundImage = ''; av.classList.remove('has-img');
+            } else {
+                av.innerHTML = ''; av.classList.add('has-img');
+                av.style.background = ''; av.style.backgroundImage = 'url("' + val + '")';
+                av.style.backgroundSize = 'cover'; av.style.backgroundPosition = 'center';
+            }
+            document.querySelectorAll('.avatar-pick').forEach(p => p.classList.toggle('selected', p.dataset.avatar === val));
+        }
+        function setAvatar(val) {
+            try { localStorage.setItem(AVATAR_KEY, val); } catch (e) { }
+            applyAvatar();
+        }
+        function pickAvatar(key) {
+            setAvatar(key);
+            toast('头像已更新', 'success');
+        }
+        function uploadAvatar() {
+            const input = document.createElement('input');
+            input.type = 'file'; input.accept = 'image/*';
+            input.onchange = async (e) => {
+                const file = e.target.files[0]; if (!file) return;
+                try {
+                    const dataUrl = await compressImage(file);
+                    setAvatar(dataUrl);
+                    toast('头像已更新', 'success');
+                } catch (err) { toast('图片处理失败', 'error'); }
+            };
+            input.click();
+        }
+
+        // ============================================================
+        // 设置弹窗 & 侧边栏抽屉
+        // ============================================================
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('show');
+            applyAvatar();
+            renderAccentRow();
+            try { document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.themeMode === themeMode)); } catch (e) { }
+        }
+        function closeSettings() { document.getElementById('settingsModal').classList.remove('show'); }
+        function openSidebar() {
+            document.getElementById('sidebar').classList.add('drawer-open');
+            document.getElementById('sidebarBackdrop').classList.add('show');
+        }
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('drawer-open');
+            document.getElementById('sidebarBackdrop').classList.remove('show');
+        }
+
+        // ============================================================
+        // 注销账号
+        // ============================================================
+        function deleteAccount() {
+            if (!currentUser) { toast('请先登录', 'error'); return; }
+            if (!confirm('确定要注销账号 "' + currentUser + '" 吗？此操作不可恢复！')) return;
+            if (!ws || ws.readyState !== WebSocket.OPEN) { toast('连接已断开，无法注销', 'error'); return; }
+            ws.send(JSON.stringify({ type: 'delete_account' }));
+            toast('正在注销账号...', 'success');
+        }
+
+        // ============================================================
+        // 管理员面板 & 临时管理员
+        // ============================================================
+        function hasAdminPriv() { return isAdmin || isTempAdmin; }
+
+        function updateAdminUI() {
+            const btn = document.getElementById('adminPanelBtn');
+            if (btn) btn.classList.toggle('hidden', !hasAdminPriv());
+            if (currentTab === 'room' && currentRoomId) {
+                const actions = document.getElementById('roomActions');
+                if (actions) actions.innerHTML = (isRoomCreator || hasAdminPriv()) ? `
+                    <button class="btn-glass" onclick="toggleAllMute()" title="全员禁言">🔇</button>
+                    <button class="btn-glass" onclick="showUserMenu()" title="管理成员">👥</button>
+                    <button class="btn-glass btn-danger" onclick="leaveRoom()" title="离开房间">🚪</button>` : `
+                    <button class="btn-glass btn-danger" onclick="leaveRoom()" title="离开房间">🚪</button>`;
+            }
+        }
+
+        function grantTempAdminUI(duration) {
+            isTempAdmin = true;
+            updateAdminUI();
+            const un = document.getElementById('userName');
+            if (un && currentUser) {
+                un.innerHTML = escapeHtml(currentUser) + (isAdmin ? ' <span class="admin-badge">管理员</span>' : '') + (isTempAdmin && !isAdmin ? ' <span class="admin-badge" style="background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.4);color:#7dd3fc;">临时管理员</span>' : '');
+            }
+            showAdminBanner(duration);
+            toast('🎖️ 你已成为临时管理员', 'success');
+        }
+
+        let adminBannerTimer = null;
+        function showAdminBanner(duration) {
+            const banner = document.getElementById('adminBanner');
+            const count = document.getElementById('adminBannerCount');
+            const text = document.getElementById('adminBannerText');
+            text.textContent = '🎉 你已获得管理员 ' + duration + ' 秒';
+            banner.classList.add('show');
+            let remain = duration;
+            const render = () => { count.textContent = '剩余 ' + remain + 's'; };
+            render();
+            clearInterval(adminBannerTimer);
+            adminBannerTimer = setInterval(() => {
+                remain--;
+                if (remain <= 0) { hideAdminBanner(); } else { render(); }
+            }, 1000);
+        }
+        function hideAdminBanner() {
+            clearInterval(adminBannerTimer); adminBannerTimer = null;
+            document.getElementById('adminBanner').classList.remove('show');
+            if (isTempAdmin && !isAdmin) {
+                isTempAdmin = false;
+                updateAdminUI();
+                const un = document.getElementById('userName');
+                if (un && currentUser) un.innerHTML = escapeHtml(currentUser) + (isAdmin ? ' <span class="admin-badge">管理员</span>' : '');
+                toast('⏱️ 临时管理员已到期', 'error');
+            }
+        }
+
+        function openAdminPanel() {
+            if (!hasAdminPriv()) { toast('无管理员权限', 'error'); return; }
+            document.getElementById('adminModal').classList.add('show');
+            refreshAdminInfo();
+        }
+        function closeAdminPanel() { document.getElementById('adminModal').classList.remove('show'); }
+        function refreshAdminInfo() {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'admin_info' }));
+        }
+        function renderAdminUsers(users) {
+            const el = document.getElementById('adminUserList');
+            if (!el) return;
+            if (!users || users.length === 0) { el.innerHTML = '<div class="settings-note">暂无在线用户</div>'; return; }
+            el.innerHTML = users.map(u => {
+                const self = u.username === currentUser;
+                const isPermanent = u.is_admin;
+                const tag = isPermanent ? '<span class="a-tag">管理员</span>' : '';
+                return `<div class="admin-user-row">
+                    <span class="a-name">${escapeHtml(u.username)}${self ? '（我）' : ''}${tag}</span>
+                    <button class="admin-a-mini grant" onclick="grantTempAdmin('${escapeHtml(u.username)}')" ${self ? 'disabled' : ''}>⭐临时30s</button>
+                    <button class="admin-a-mini mute" onclick="adminMute('${escapeHtml(u.username)}', true)" ${self ? 'disabled' : ''}>🔊</button>
+                    <button class="admin-a-mini mute" onclick="adminMute('${escapeHtml(u.username)}', false)" ${self ? 'disabled' : ''}>🔇</button>
+                    <button class="admin-a-mini danger" onclick="adminKick('${escapeHtml(u.username)}')" ${self ? 'disabled' : ''}>🚫踢</button>
+                </div>`;
+            }).join('');
+        }
+
+        function grantTempAdmin(username) {
+            if (!hasAdminPriv()) { toast('无管理员权限', 'error'); return; }
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({ type: 'grant_admin', target: username, duration: 30 }));
+            toast('已授予 ' + username + ' 30 秒临时管理员', 'success');
+        }
+        function adminKick(username) {
+            if (!hasAdminPriv()) { toast('无管理员权限', 'error'); return; }
+            if (!confirm('确定要踢出 ' + username + ' 吗？')) return;
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({ type: 'admin_kick', target: username }));
+        }
+        function adminMute(username, unmute) {
+            if (!hasAdminPriv()) { toast('无管理员权限', 'error'); return; }
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({ type: 'admin_mute', target: username, unmute: unmute }));
+        }
+        function adminAnnounce() {
+            if (!hasAdminPriv()) { toast('无管理员权限', 'error'); return; }
+            const input = document.getElementById('adminAnnounceInput');
+            const text = input.value.trim();
+            if (!text) { toast('公告内容不能为空', 'error'); return; }
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({ type: 'global_announcement', text: text }));
+            input.value = '';
+        }
+
+        function logout() {
+            manualClose = true;
+            if (ws && ws.readyState === WebSocket.OPEN && sessionToken) {
+                try { ws.send(JSON.stringify({ type: 'logout', token: sessionToken })); } catch (e) { }
+            }
+            if (ws) { try { ws.close(); } catch (e) { } }
+            ws = null;
+            stopHeartbeat(); clearTimeout(reconnectTimer);
+            sessionToken = null; privateTarget = null; needRelogin = false;
+            try { sessionStorage.removeItem('moyu_token'); } catch (e) { }
+            loginPending = false; pendingRegister = null; reconnectAttempts = 0;
+            currentUser = null; isAdmin = false; isTempAdmin = false;
+            hideAdminBanner();
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('mainApp').classList.remove('active');
+            if (captchaInstance) { captchaInstance.reset(); }
+        }
+
+        // ============================================================
+        // 事件绑定
+        // ============================================================
+        document.getElementById('loginTab').onclick = () => {
+            document.getElementById('loginTab').classList.add('active');
+            document.getElementById('registerTab').classList.remove('active');
+            document.getElementById('loginFields').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('loginBtn').classList.remove('hidden');
+            document.getElementById('registerBtn').classList.add('hidden');
+        };
+        document.getElementById('registerTab').onclick = () => {
+            document.getElementById('registerTab').classList.add('active');
+            document.getElementById('loginTab').classList.remove('active');
+            document.getElementById('registerForm').classList.remove('hidden');
+            document.getElementById('loginFields').classList.add('hidden');
+            document.getElementById('loginBtn').classList.add('hidden');
+            document.getElementById('registerBtn').classList.remove('hidden');
+        };
+
+        document.getElementById('loginBtn').onclick = () => {
+            if (!captchaInstance || !captchaInstance.verified) { toast('⚠️ 请先完成人机验证', 'error'); return; }
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!username || !password) { toast('请填写账号和密码', 'error'); return; }
+            loginPending = true;
+            if (ws) { try { ws.close(); } catch (e) { } ws = null; }
+            connectWebSocket();
+        };
+
+        document.getElementById('registerBtn').onclick = () => {
+            if (!captchaInstance || !captchaInstance.verified) { toast('⚠️ 请先完成人机验证', 'error'); return; }
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            const gender = document.querySelector('input[name="gender"]:checked').value;
+            if (!username || !password) { toast('请填写账号和密码', 'error'); return; }
+            pendingRegister = { username: username, password: password, gender: gender };
+            if (ws) { try { ws.close(); } catch (e) { } ws = null; }
+            connectWebSocket();
+        };
+
+        document.querySelectorAll('.sidebar-tabs .btn-glass').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.sidebar-tabs .btn-glass').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const target = tab.dataset.tab;
+                if (target === 'plaza') {
+                    privateTarget = null;
+                    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'get_plaza_info' }));
+                    currentTab = 'plaza'; currentRoomId = null; currentRoomName = null; isRoomCreator = false;
+                    document.getElementById('chatTitle').innerHTML = '🏮 广场 · 雅集 <span class="chat-subtitle">' + escapeHtml(getRandomMessage(WELCOME_MESSAGES.plaza)) + '</span>';
+                    document.getElementById('roomActions').innerHTML = '';
+                    document.getElementById('createRoomBtn').style.display = 'block';
+                    renderMessages('plaza');
+                    if (getMessages(null).length === 0) { addSystemMessage('plaza', getRandomMessage(WELCOME_MESSAGES.join_plaza)); addSystemMessage('plaza', getRandomMessage(WELCOME_MESSAGES.no_messages_plaza)); }
+                    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'get_plaza_info' }));
+                } else {
+                    currentTab = 'rooms';
+                    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'get_plaza_info' }));
+                }
+            };
+        });
+
+        document.getElementById('sendBtn').onclick = sendMessage;
+        document.getElementById('messageInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+        document.getElementById('createRoomBtn').onclick = createRoom;
+        document.getElementById('logoutBtn').onclick = () => { if (confirm('确定要退出登录吗？')) logout(); };
+
+        function insertEmoji(em) {
+            const input = document.getElementById('messageInput');
+            input.value += em;
+            input.focus();
+            document.getElementById('emojiPanel').classList.remove('show');
+        }
+        document.getElementById('emojiBtn').onclick = () => {
+            const panel = document.getElementById('emojiPanel');
+            if (panel.classList.contains('show')) { panel.classList.remove('show'); return; }
+            const emojis = ['😀','😃','😄','😁','😆','😂','🤣','😊','😉','😍','🥰','😘','😎','🤓','🥳','😴','😅','😭','👍','👎','👌','🙏','🤝','💪','❤️','🧡','💛','💚','💙','💜','🖤','💔','🔥','✨','⭐','🌟','⚡','🎉','🎊','🎁','🌈','☀️','🌙','☁️','❄️','🌊','🏔️','🌸','🌹','🌻','🍀','🍎','🍵','☕','🍜','🍰','🎂','🍉','🎋','📖','✍️','🎧','🎵','🎨','⚽','🏀','🚀','✈️','🚗','🐱','🐶','🦊','🐼','🐨','🦁','🐸','🐧','🦋','🐳'];
+            panel.innerHTML = emojis.map(em => `<span class="ep" onclick="insertEmoji('${em}')">${em}</span>`).join('');
+            panel.classList.add('show');
+            panel.scrollTop = 0;
+        };
+        document.getElementById('imageBtn').onclick = sendImage;
+        document.getElementById('videoBtn').onclick = sendVideo;
+        document.getElementById('fileBtn').onclick = sendFile;
+        document.getElementById('privateBtn').onclick = () => {
+            const target = prompt('请输入要私聊的用户名：');
+            if (target && target.trim()) startPrivateChat(target.trim());
+        };
+
+        // 灯箱点击空白关闭
+        document.getElementById('lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') closeLightbox(); });
+        // 点击空白处关闭表情面板
+        document.addEventListener('click', (e) => {
+            const p = document.getElementById('emojiPanel');
+            if (p && p.classList.contains('show') && !e.target.closest('#emojiBtn') && !e.target.closest('#emojiPanel')) p.classList.remove('show');
+        });
+
+        // ============================================================
+        // 初始化滑块
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function () {
+            const placeholder = document.getElementById('captchaPlaceholder');
+            if (placeholder) {
+                captchaInstance = new SliderCaptcha({
+                    container: placeholder,
+                    onSuccess: function () { console.log('✅ 验证通过'); },
+                    onFail: function () { console.log('❌ 验证失败'); }
+                });
+            }
+            // 主题 & 头像初始化
+            applyTheme(themeMode);
+            applyAvatar();
+            // 刷新页面后尝试用已保存的会话自动重连
+            try {
+                const savedToken = sessionStorage.getItem('moyu_token');
+                if (savedToken) {
+                    sessionToken = savedToken;
+                    needRelogin = true;
+                    connectWebSocket();
+                }
+            } catch (e) { }
+        });
+
+        console.log('🎋 墨语｜MoYuChat v9.0 已加载');
+        console.log('💬 点击用户名私聊 · 支持图片/视频/文件');
+    </script>
+</body>
+</html>

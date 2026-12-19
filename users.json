@@ -1,0 +1,38 @@
+{
+  "users": {
+    "1": {
+      "username": "momo",
+      "password": "2f7c51753c1e6f6142778b4f55c1c46afcf4c59a6100a38b2046f7a093b39dd1",
+      "salt": "fd2b4888c2d00bd2",
+      "gender": "保密"
+    },
+    "2": {
+      "username": "lucas",
+      "password": "41247750aba01bfb553fb50bb480604ca9063eeb4569ac1208529d62aa321147",
+      "salt": "4ea8de371f76a985",
+      "gender": "保密"
+    },
+    "3": {
+      "username": "uA3",
+      "password": "d67fe503237c948328292d3ea4c5d35a61472839b96a83a68378bab77509503c",
+      "salt": "74c85623388c9c60",
+      "gender": "保密",
+      "created_at": "2026-08-27 13:27:47"
+    },
+    "4": {
+      "username": "uA4",
+      "password": "490710c8bd5f11185cbc578632ca1d29efa6429554d6516062c12ab0f4ca7697",
+      "salt": "685810226a090ee0",
+      "gender": "保密",
+      "created_at": "2026-08-27 13:28:07"
+    },
+    "5": {
+      "username": "uB4",
+      "password": "684bfb6e9ae40d0053f99f87f5412c820bba66e57a87405610bde85e9d696001",
+      "salt": "f60f695c8daea4da",
+      "gender": "保密",
+      "created_at": "2026-08-27 13:28:07"
+    }
+  },
+  "next_id": 6
+}
